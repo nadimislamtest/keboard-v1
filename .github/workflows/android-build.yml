@@ -6,6 +6,7 @@ on:
     paths:
       - 'hybrid-keyboard-project.zip'
       - '.github/workflows/android-build.yml'
+      - 'BUILD_TRIGGER.txt'
   workflow_dispatch:
 
 permissions:
