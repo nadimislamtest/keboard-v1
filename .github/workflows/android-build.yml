@@ -53,7 +53,19 @@ jobs:
           echo "Building project at: $PROJECT_DIR"
           cd "$PROJECT_DIR"
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt $attempt/4"
+            if ./gradlew --no-daemon --max-workers=2 --stacktrace assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              WAIT=$((attempt * 30))
+              echo "Build failed; waiting ${WAIT}s before retrying dependency resolution."
+              sleep "$WAIT"
+            fi
+          done
+          echo "::error::Gradle build failed after 4 attempts."
+          exit 1
 
       - name: Upload debug APK
         if: success()
