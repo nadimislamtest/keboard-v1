@@ -378,7 +378,7 @@ jobs:
           if "var serverDisconnectRetries = 0" not in voice_text:
               if "var busyRetries = 0" not in voice_text:
                   raise SystemExit("Voice session retry insertion point missing")
-              voice_text = voice_text.replace("var busyRetries = 0", "var busyRetries = 0\\n        var serverDisconnectRetries = 0", 1)
+              voice_text = voice_text.replace("var busyRetries = 0", "var busyRetries = 0" + chr(10) + "        var serverDisconnectRetries = 0", 1)
           if "SpeechRecognizer.ERROR_SERVER_DISCONNECTED ->" not in voice_text:
               target = '                SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->'
               branch = '''                SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> {
@@ -391,7 +391,7 @@ jobs:
               if target not in voice_text:
                   raise SystemExit("Voice error handler insertion point missing")
               voice_text = voice_text.replace(target, branch + target, 1)
-          voice_text = voice_text.replace("s.silentRounds = 0\\n                commit(s.ime, text)", "s.silentRounds = 0\\n                s.serverDisconnectRetries = 0\\n                commit(s.ime, text)", 1)
+          voice_text = voice_text.replace("s.silentRounds = 0" + chr(10) + "                commit(s.ime, text)", "s.silentRounds = 0" + chr(10) + "                s.serverDisconnectRetries = 0" + chr(10) + "                commit(s.ime, text)", 1)
           voice_path.write_text(voice_text)
           print("Added bounded recognizer recreation/retry for ERROR_SERVER_DISCONNECTED (11), then engine fallback.")
 
