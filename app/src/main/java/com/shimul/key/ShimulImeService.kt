@@ -84,9 +84,9 @@ class ShimulImeService : InputMethodService() {
         }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(3), dp(4), dp(3), dp(3))
+            setPadding(dp(3), dp(4), dp(3), dp(27))
             setBackgroundColor(bg)
-            layoutParams = ViewGroup.LayoutParams(-1, dp(54 + rowHeight * 5))
+            layoutParams = ViewGroup.LayoutParams(-1, dp(80 + rowHeight * 5))
             isFocusable = false
         }
 
@@ -143,9 +143,9 @@ class ShimulImeService : InputMethodService() {
             LinearLayout.LayoutParams(0, dp(rowHeight), 1.25f).apply { setMargins(dp(1), 0, dp(1), 0) })
         bottom.addView(keyButton(",", key, { typeKey(",") }, rowHeight),
             LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
-        bottom.addView(keyButton("☻", key, { showEmoji() }, rowHeight),
-            LinearLayout.LayoutParams(0, dp(rowHeight), .75f))
-        bottom.addView(keyButton(if (bangla) "বাংলা" else "English", key, { bangla = !bangla; composing = ""; refresh() }, rowHeight),
+        bottom.addView(keyButton("🌐", key, { bangla = !bangla; composing = ""; currentInputConnection?.finishComposingText(); refresh() }, rowHeight),
+            LinearLayout.LayoutParams(0, dp(rowHeight), .75f).apply { setMargins(dp(2), 0, dp(2), 0) })
+        bottom.addView(keyButton("space", key, { typeKey(" ") }, rowHeight),
             LinearLayout.LayoutParams(0, dp(rowHeight), 3.15f).apply { setMargins(dp(2), 0, dp(2), 0) })
         bottom.addView(keyButton(".", key, { typeKey(".") }, rowHeight),
             LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
@@ -155,6 +155,8 @@ class ShimulImeService : InputMethodService() {
             else currentInputConnection?.commitText("\n", 1)
         }, rowHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1.05f).apply { setMargins(dp(1), 0, dp(1), 0) })
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(rowHeight)))
+        // Reserve a separate lane for Android IME navigation controls.
+        root.addView(View(this), LinearLayout.LayoutParams(-1, dp(22)))
         return root
     }
 
@@ -231,7 +233,8 @@ class ShimulImeService : InputMethodService() {
         }
         if (v.length == 1 && v[0].isLetter()) {
             composing += if (shift && !bangla) v else v.lowercase(Locale.ROOT)
-            ic.setComposingText(composing, 1)
+            val liveText = if (bangla && prefs().getBoolean("phonetic", true)) Phonetic.convert(composing, prefs().getBoolean("phonetic_case_sensitive", true)) else composing
+            ic.setComposingText(liveText, 1)
             if (shift) { shift = false }
             updateSuggestions(); return
         }
@@ -244,7 +247,10 @@ class ShimulImeService : InputMethodService() {
         val ic = currentInputConnection ?: return
         if (composing.isNotEmpty()) {
             composing = composing.dropLast(1)
-            if (composing.isEmpty()) ic.setComposingText("", 0) else ic.setComposingText(composing, 1)
+            if (composing.isEmpty()) ic.setComposingText("", 0) else {
+                val liveText = if (bangla && prefs().getBoolean("phonetic", true)) Phonetic.convert(composing, prefs().getBoolean("phonetic_case_sensitive", true)) else composing
+                ic.setComposingText(liveText, 1)
+            }
         } else ic.deleteSurroundingText(1, 0)
         updateSuggestions()
     }
@@ -258,10 +264,18 @@ class ShimulImeService : InputMethodService() {
         if (words.isEmpty()) { row.visibility = View.GONE; return }
         row.visibility = View.VISIBLE
         words.distinct().take(3).forEach { word ->
-            row.addView(keyButton(word, muted, {
+            val suggestion = keyButton(word, muted, {
                 currentInputConnection?.setComposingText(word, 1)
                 currentInputConnection?.finishComposingText(); composing = ""; updateSuggestions()
-            }, 34), LinearLayout.LayoutParams(0, 34, 1f).apply { setMargins(3, 0, 3, 2) })
+            }, 34).apply {
+                textSize = 14f
+                typeface = Typeface.DEFAULT
+                maxLines = 1
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setPadding(dp(5), 0, dp(5), 0)
+            }
+            row.addView(suggestion, LinearLayout.LayoutParams(0, dp(34), 1f).apply { setMargins(dp(2), 0, dp(2), dp(2)) })
         }
     }
     private fun buildClipboardPanel(): View {
