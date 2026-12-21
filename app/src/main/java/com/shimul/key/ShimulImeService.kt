@@ -67,7 +67,10 @@ class ShimulImeService : InputMethodService() {
 
     private fun prefs() = getSharedPreferences(P, 0)
     private fun buildKeyboard(): View {
-        keyHeight = prefs().getInt("key_height", 42).coerceIn(34, 50)\n        val dark = prefs().getBoolean("dark", true)\n        bg = if (dark) 0xFF090D17.toInt() else 0xFFF0F1F6.toInt()\n        key = if (dark) 0xFF202A3D.toInt() else 0xFFDDE1EB.toInt()
+        keyHeight = prefs().getInt("key_height", 42).coerceIn(34, 50)
+        val dark = prefs().getBoolean("dark", true)
+        bg = if (dark) 0xFF090D17.toInt() else 0xFFF0F1F6.toInt()
+        key = if (dark) 0xFF202A3D.toInt() else 0xFFDDE1EB.toInt()
         accent = when (prefs().getString("accent", "violet")) {
             "blue" -> 0xFF3478F6.toInt()
             "teal" -> 0xFF00A896.toInt()
@@ -113,7 +116,8 @@ class ShimulImeService : InputMethodService() {
         bottom.addView(keyButton("↵", accent, {
             val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
             if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) currentInputConnection?.performEditorAction(action)
-            else currentInputConnection?.commitText("\n", 1)
+            else currentInputConnection?.commitText("
+", 1)
         }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1.1f))
         root.addView(bottom)
         return root
@@ -155,7 +159,8 @@ class ShimulImeService : InputMethodService() {
         }
         if (composing.isNotEmpty()) { ic.finishComposingText(); composing = "" }
         ic.commitText(v, 1)
-        if (prefs().getBoolean("auto_caps", true) && v in listOf(".", "!", "?", "\n")) shift = true
+        if (prefs().getBoolean("auto_caps", true) && v in listOf(".", "!", "?", "
+")) shift = true
         updateSuggestions()
     }
     private fun backspace() {
