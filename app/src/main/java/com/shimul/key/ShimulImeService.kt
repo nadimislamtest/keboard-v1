@@ -68,7 +68,8 @@ class ShimulImeService : InputMethodService() {
 
     private fun prefs() = getSharedPreferences(P, 0)
     private fun buildKeyboard(): View {
-        keyHeight = prefs().getInt("key_height", 42).coerceIn(34, 50)
+        keyHeight = prefs().getInt("key_height", 48).coerceIn(40, 64)
+        val rowHeight = keyHeight + 6
         val dark = prefs().getBoolean("dark", true)
         bg = if (dark) 0xFF090D17.toInt() else 0xFFF0F1F6.toInt()
         key = if (dark) 0xFF202A3D.toInt() else 0xFFDDE1EB.toInt()
@@ -78,7 +79,7 @@ class ShimulImeService : InputMethodService() {
             "pink" -> 0xFFE05A91.toInt()
             else -> 0xFF8068F7.toInt()
         }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3), dp(3), dp(3), dp(4)); setBackgroundColor(bg); layoutParams = ViewGroup.LayoutParams(-1, dp(252)); isFocusable = false }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3), dp(3), dp(3), dp(4)); setBackgroundColor(bg); layoutParams = ViewGroup.LayoutParams(-1, dp(60 + rowHeight * 4)); isFocusable = false }
         val toolbar = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         listOf("☻", "🌐", "🎙", "▤", "⚙").forEachIndexed { i, icon ->
             toolbar.addView(keyButton(icon, if (i == 1 && bangla) accent else key, {
@@ -100,27 +101,27 @@ class ShimulImeService : InputMethodService() {
         rows.forEachIndexed { index, line ->
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
             if (index == 1 && !symbols) row.setPadding(dp(12), 0, dp(12), 0)
-            if (index == 2 && !symbols) row.addView(keyButton("⇧", key, { shift = !shift; refresh() }, 39), LinearLayout.LayoutParams(0, dp(39), 1.25f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
+            if (index == 2 && !symbols) row.addView(keyButton("⇧", key, { shift = !shift; refresh() }, 39), LinearLayout.LayoutParams(0, dp(rowHeight), 1.25f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             line.forEach { ch ->
                 val shown = if (shift) ch.uppercaseChar() else ch
                 row.addView(keyButton(shown.toString(), key, { typeKey(shown.toString()) }, keyHeight),
-                    LinearLayout.LayoutParams(0, dp(39), 1f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
+                    LinearLayout.LayoutParams(0, dp(rowHeight), 1f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             }
             if (index == 2 && !symbols) row.addView(keyButton("⌫", key, { backspace() }, 39), LinearLayout.LayoutParams(0, dp(39), 1.25f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
-            root.addView(row, LinearLayout.LayoutParams(-1, dp(43)))
+            root.addView(row, LinearLayout.LayoutParams(-1, dp(rowHeight)))
         }
         val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        bottom.addView(keyButton(if (symbols) "ABC" else "?123", accent, { symbols = !symbols; refresh() }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1.35f))
-        bottom.addView(keyButton(",", key, { typeKey(",") }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, .8f))
-        bottom.addView(keyButton(if (bangla) "বাংলা" else "EN", key, { bangla = !bangla; composing = ""; refresh() }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1f))
-        bottom.addView(keyButton("space", key, { typeKey(" ") }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 3.6f))
+        bottom.addView(keyButton(if (symbols) "ABC" else "?123", accent, { symbols = !symbols; refresh() }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f))
+        bottom.addView(keyButton(",", key, { typeKey(",") }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), .8f))
+        bottom.addView(keyButton(if (bangla) "বাংলা" else "EN", key, { bangla = !bangla; composing = ""; refresh() }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1f))
+        bottom.addView(keyButton("space", key, { typeKey(" ") }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 3.6f))
         bottom.addView(keyButton(".", key, { typeKey(".") }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, .8f))
         bottom.addView(keyButton("↵", accent, {
             val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
             if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) currentInputConnection?.performEditorAction(action)
             else currentInputConnection?.commitText("\n", 1)
-        }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1.1f))
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(43)))
+        }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1.1f))
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(rowHeight)))
         return root
     }
 
