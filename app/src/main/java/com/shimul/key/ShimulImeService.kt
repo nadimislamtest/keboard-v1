@@ -135,17 +135,17 @@ class ShimulImeService : InputMethodService() {
             }
             if (index == 2 && !symbols) row.addView(keyButton("⌫", key, { backspace() }, rowHeight).apply {
                 setOnLongClickListener {
-                    feedback()
-                    val ic = currentInputConnection
-                    if (composing.isNotEmpty()) {
-                        composing = ""
-                        ic?.setComposingText("", 0)
-                        ic?.finishComposingText()
-                    } else {
-                        ic?.deleteSurroundingText(1000, 0)
-                    }
-                    updateSuggestions()
+                    // Long press starts rapid, one-character deletion instead of clearing a whole word.
+                    handler.removeCallbacks(backspaceRepeater)
+                    handler.postDelayed(backspaceRepeater, 280)
                     true
+                }
+                setOnTouchListener { _, event ->
+                    if (event.action == android.view.MotionEvent.ACTION_UP ||
+                        event.action == android.view.MotionEvent.ACTION_CANCEL) {
+                        handler.removeCallbacks(backspaceRepeater)
+                    }
+                    false
                 }
             }, LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             root.addView(row, LinearLayout.LayoutParams(-1, dp(rowHeight)))
@@ -263,6 +263,13 @@ class ShimulImeService : InputMethodService() {
         if (prefs().getBoolean("auto_caps", true) && v in listOf(".", "!", "?", "\n")) shift = true
         updateSuggestions()
     }
+    private val backspaceRepeater = object : Runnable {
+        override fun run() {
+            backspace()
+            handler.postDelayed(this, 48)
+        }
+    }
+
     private fun backspace() {
         val ic = currentInputConnection ?: return
         if (composing.isNotEmpty()) {
