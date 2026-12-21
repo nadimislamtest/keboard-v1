@@ -343,6 +343,26 @@ jobs:
               dialog_file.unlink()
           print("Removed the Google voice popup Activity; voice recognition now ranks up to five results.")
 
+          # Remove the obsolete dialog callback left in the IME after dialog removal.
+          ime = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/LatinIME.java")
+          ime_text = ime.read_text()
+          ime_text, removed = re.subn(r"^\\s*VoiceTyping\\.INSTANCE\\.deliverPending\\(this\\);\\s*\\n", "", ime_text, count=1, flags=re.M)
+          if removed != 1:
+              raise SystemExit("Obsolete deliverPending call not found in LatinIME.java")
+          ime.write_text(ime_text)
+          print("Removed obsolete deliverPending callback from LatinIME.")
+
+          # Keep dictation alive through ordinary pauses and transient recognizer timeouts.
+          voice_path = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/VoiceTyping.kt")
+          voice_text = voice_path.read_text()
+          voice_text = voice_text.replace("if (s.silentRounds >= 3) stop() else restartSoon(s)", "if (s.silentRounds >= 12) stop() else restartSoon(s, 450)", 1)
+          voice_text = voice_text.replace("EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L", "EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 8000L", 1)
+          voice_text = voice_text.replace("EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L", "EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L", 1)
+          voice_text = voice_text.replace("EXTRA_MAX_RESULTS, 1", "EXTRA_MAX_RESULTS, 5", 1)
+          voice_text = voice_text.replace("private fun restartSoon(s: Session, delayMs: Long = 150)", "private fun restartSoon(s: Session, delayMs: Long = 350)", 1)
+          voice_path.write_text(voice_text)
+          print("Extended silence tolerance and recognizer restart behavior for long dictation.")
+
           # Rebrand user-visible identity and all Java/Kotlin package references to Shimul.
           import shutil
           project = Path("source/HeliBoard")
