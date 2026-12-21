@@ -133,8 +133,21 @@ class ShimulImeService : InputMethodService() {
                 row.addView(keyButton(shown.toString(), key, { typeKey(shown.toString()) }, rowHeight),
                     LinearLayout.LayoutParams(0, dp(rowHeight), 1f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             }
-            if (index == 2 && !symbols) row.addView(keyButton("⌫", key, { backspace() }, rowHeight),
-                LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
+            if (index == 2 && !symbols) row.addView(keyButton("⌫", key, { backspace() }, rowHeight).apply {
+                setOnLongClickListener {
+                    feedback()
+                    val ic = currentInputConnection
+                    if (composing.isNotEmpty()) {
+                        composing = ""
+                        ic?.setComposingText("", 0)
+                        ic?.finishComposingText()
+                    } else {
+                        ic?.deleteSurroundingText(1000, 0)
+                    }
+                    updateSuggestions()
+                    true
+                }
+            }, LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             root.addView(row, LinearLayout.LayoutParams(-1, dp(rowHeight)))
         }
 
@@ -143,10 +156,8 @@ class ShimulImeService : InputMethodService() {
             LinearLayout.LayoutParams(0, dp(rowHeight), 1.25f).apply { setMargins(dp(1), 0, dp(1), 0) })
         bottom.addView(keyButton(",", key, { typeKey(",") }, rowHeight),
             LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
-        bottom.addView(keyButton("🌐", key, { bangla = !bangla; composing = ""; currentInputConnection?.finishComposingText(); refresh() }, rowHeight),
-            LinearLayout.LayoutParams(0, dp(rowHeight), .75f).apply { setMargins(dp(2), 0, dp(2), 0) })
-        bottom.addView(keyButton("space", key, { typeKey(" ") }, rowHeight),
-            LinearLayout.LayoutParams(0, dp(rowHeight), 3.15f).apply { setMargins(dp(2), 0, dp(2), 0) })
+        bottom.addView(keyButton(if (bangla) "বাংলা · space" else "English · space", key, { typeKey(" ") }, rowHeight),
+            LinearLayout.LayoutParams(0, dp(rowHeight), 3.9f).apply { setMargins(dp(2), 0, dp(2), 0) })
         bottom.addView(keyButton(".", key, { typeKey(".") }, rowHeight),
             LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
         bottom.addView(keyButton("↵", accent, {
@@ -232,7 +243,7 @@ class ShimulImeService : InputMethodService() {
             ic.commitText(" ", 1); updateSuggestions(); return
         }
         if (v.length == 1 && v[0].isLetter()) {
-            composing += if (shift && !bangla) v else v.lowercase(Locale.ROOT)
+            composing += if (bangla || shift) v else v.lowercase(Locale.ROOT)
             val liveText = if (bangla && prefs().getBoolean("phonetic", true)) Phonetic.convert(composing, prefs().getBoolean("phonetic_case_sensitive", true)) else composing
             ic.setComposingText(liveText, 1)
             if (shift) { shift = false }
@@ -265,7 +276,7 @@ class ShimulImeService : InputMethodService() {
         row.visibility = View.VISIBLE
         words.distinct().take(3).forEach { word ->
             val suggestion = keyButton(word, muted, {
-                currentInputConnection?.setComposingText(word, 1)
+                currentInputConnection?.commitText(word, 1)
                 currentInputConnection?.finishComposingText(); composing = ""; updateSuggestions()
             }, 34).apply {
                 textSize = 14f
