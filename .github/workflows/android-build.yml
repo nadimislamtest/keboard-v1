@@ -50,6 +50,29 @@ jobs:
           echo "=== Voice layout resources ==="
           grep -RniE 'voiceView|voice_view|voice' source/HeliBoard/app/src/main/res/layout source/HeliBoard/app/src/main/res/values 2>/dev/null | head -80 || true
 
+      - name: Collect voice typing source for targeted improvements
+        run: |
+          mkdir -p voice-audit
+          find source/HeliBoard/app/src -type f | grep -Ei '(voice|speech|recogn|dictat|audio|microphone|locale|language)' > voice-audit/file-list.txt || true
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            mkdir -p "voice-audit/$(dirname "$f")"
+            cp "$f" "voice-audit/$f"
+          done < voice-audit/file-list.txt
+          grep -RniE 'SpeechRecognizer|RecognizerIntent|ACTION_RECOGNIZE_SPEECH|EXTRA_PREFER_OFFLINE|voice input|voiceTyping|VoiceInput|SpeechService|Vosk|Whisper|offline' source/HeliBoard/app/src/main 2>/dev/null > voice-audit/search-results.txt || true
+          echo "Voice-related source files:"
+          cat voice-audit/file-list.txt
+          echo "Voice implementation references:"
+          sed -n '1,240p' voice-audit/search-results.txt
+
+      - name: Upload voice source audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: keyboard-voice-source-audit
+          path: voice-audit/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Apply Kotlin compile fixes
         run: |
           python3 - <<'PY'
