@@ -53,8 +53,9 @@ class ShimulImeService : InputMethodService() {
         super.onStartInput(attribute, restarting)
         composing = ""
         bangla = prefs().getBoolean("default_bangla", false)
-        val caps = attribute?.inputType?.and(EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES) != 0
-        shift = caps
+        val capsEnabled = prefs().getBoolean("auto_caps", true)
+        val caps = ((attribute?.inputType ?: 0) and EditorInfo.TYPE_TEXT_FLAG_CAP_SENTENCES) != 0
+        shift = capsEnabled && caps
         try { clipboard.addPrimaryClipChangedListener(clipListener) } catch (_: Exception) {}
     }
     override fun onFinishInput() {
@@ -147,13 +148,15 @@ class ShimulImeService : InputMethodService() {
             ic.commitText(" ", 1); updateSuggestions(); return
         }
         if (v.length == 1 && v[0].isLetter()) {
-            composing += v.lowercase(Locale.ROOT)
+            composing += if (shift && !bangla) v else v.lowercase(Locale.ROOT)
             ic.setComposingText(composing, 1)
             if (shift) { shift = false }
             updateSuggestions(); return
         }
         if (composing.isNotEmpty()) { ic.finishComposingText(); composing = "" }
-        ic.commitText(v, 1); updateSuggestions()
+        ic.commitText(v, 1)
+        if (prefs().getBoolean("auto_caps", true) && v in listOf(".", "!", "?", "\n")) shift = true
+        updateSuggestions()
     }
     private fun backspace() {
         val ic = currentInputConnection ?: return
