@@ -1,17 +1,20 @@
 # Shimul Keyboard
 
-A clean-room Android keyboard implementation built with Kotlin and Android's InputMethodService. This project does not embed or depend on HeliBoard/HeliBorg source code.
+A clean-room Android keyboard written in Kotlin with Android InputMethodService and a native Compose settings app. It is independently implemented and does not embed HeliBoard or HeliBorg code.
 
-## Features in this first independent build
-- Native Android IME service with English QWERTY layout.
-- Bangla phonetic conversion for common Latin-to-Bengali sequences.
-- Direct speech recognition through the phone's configured speech provider (Google Speech Services can be selected on devices where installed).
-- Clipboard paste shortcut, emoji/toolbar entry point, shift, symbols and enter.
-- AMOLED dark settings, language toggles, haptic and sound preferences.
+## Included features
+- English QWERTY and Bangla phonetic typing.
+- Predictive word suggestions while entering English words.
+- Basic autocorrection, common typo fixes, and a personal dictionary.
+- Local clipboard history for up to 20 recent copied text entries.
+- Google Android speech recognition first, with system-provider fallback.
+- Bengali and English speech recognition requests (availability depends on installed provider and downloaded models).
+- Emoji shortcut, symbols, shift, backspace, space, and editor action key.
+- AMOLED dark settings, haptic feedback, language and smart-typing controls.
 - Android 8.0+ (API 26) minimum.
 
-## Build
-Run `./gradlew assembleDebug assembleRelease`.
+## Important limitations
+This is a new independent implementation, not a clone of Gboard. Its initial English dictionary and autocorrect are compact and rule-based; suggestions are not yet a large on-device language model. Bangla phonetic conversion is a compact transliteration map, not the complete Borno/Avro engine. Clipboard history stores copied text locally in app preferences. Speech recognition requires an installed Android speech provider; Google service availability and Bangla model support vary by device.
 
-## Notes
-Google Speech Services is an external Android speech provider and requires its own language models and microphone permission. Bengali phonetic conversion in this initial version is a compact rule-based transliterator, not a complete Avro/Borno dictionary engine. The codebase is independently implemented.
+## Build
+Run `gradle assembleDebug assembleRelease` or use the included GitHub Actions workflow.
