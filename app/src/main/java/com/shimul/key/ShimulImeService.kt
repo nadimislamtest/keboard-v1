@@ -153,9 +153,9 @@ class ShimulImeService : InputMethodService() {
 
         val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         bottom.addView(keyButton(if (symbols) "ABC" else "?123", accent, { symbols = !symbols; refresh() }, rowHeight),
-            LinearLayout.LayoutParams(0, dp(rowHeight), 1.25f).apply { setMargins(dp(1), 0, dp(1), 0) })
+            LinearLayout.LayoutParams(0, dp(rowHeight), 1.25f).apply { setMargins(dp(2), 0, dp(2), 0) })
         bottom.addView(keyButton(",", key, { typeKey(",") }, rowHeight),
-            LinearLayout.LayoutParams(0, dp(rowHeight), .65f).apply { setMargins(dp(1), 0, dp(1), 0) })
+            LinearLayout.LayoutParams(0, dp(rowHeight), .65f).apply { setMargins(dp(2), 0, dp(2), 0) })
         bottom.addView(keyButton("🌐", key, {
             if (composing.isNotEmpty()) {
                 currentInputConnection?.finishComposingText()
@@ -164,16 +164,16 @@ class ShimulImeService : InputMethodService() {
             bangla = !bangla
             refresh()
         }, rowHeight),
-            LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
+            LinearLayout.LayoutParams(0, dp(rowHeight), .65f).apply { setMargins(dp(1), 0, dp(1), 0) })
         bottom.addView(keyButton(if (bangla) "বাংলা · space" else "English · space", key, { typeKey(" ") }, rowHeight),
             LinearLayout.LayoutParams(0, dp(rowHeight), 3.25f).apply { setMargins(dp(2), 0, dp(2), 0) })
         bottom.addView(keyButton(".", key, { typeKey(".") }, rowHeight),
-            LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
+            LinearLayout.LayoutParams(0, dp(rowHeight), .65f).apply { setMargins(dp(1), 0, dp(1), 0) })
         bottom.addView(keyButton("↵", accent, {
             val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
             if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) currentInputConnection?.performEditorAction(action)
             else currentInputConnection?.commitText("\n", 1)
-        }, rowHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1.05f).apply { setMargins(dp(1), 0, dp(1), 0) })
+        }, rowHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1.05f).apply { setMargins(dp(2), 0, dp(2), 0) })
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(rowHeight)))
         // Reserve a separate lane for Android IME navigation controls.
         root.addView(View(this), LinearLayout.LayoutParams(-1, dp(22)))
