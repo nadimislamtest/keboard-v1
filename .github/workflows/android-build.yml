@@ -50,6 +50,32 @@ jobs:
           echo "=== Voice layout resources ==="
           grep -RniE 'voiceView|voice_view|voice' source/HeliBoard/app/src/main/res/layout source/HeliBoard/app/src/main/res/values 2>/dev/null | head -80 || true
 
+      - name: Apply Kotlin compile fixes
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/suggestions/SuggestionStripView.kt")
+          s = p.read_text()
+          old = "    private val voiceView = VoiceWaveView(context)"
+          if old not in s:
+              raise SystemExit("Expected voiceView declaration not found; refusing unsafe patch")
+          s = s.replace(old, "    private lateinit var voiceView: VoiceWaveView", 1)
+          marker = "    init {\n        val inflater = LayoutInflater.from(context)"
+          if marker not in s:
+              raise SystemExit("SuggestionStripView init marker not found")
+          s = s.replace(marker, "    init {\n        voiceView = VoiceWaveView(context)\n        val inflater = LayoutInflater.from(context)", 1)
+          p.write_text(s)
+
+          p = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/settings/screens/DictionaryScreen.kt")
+          s = p.read_text()
+          old = "            DictionaryScreen { }"
+          if old not in s:
+              raise SystemExit("Expected DictionaryScreen call not found; refusing unsafe patch")
+          s = s.replace(old, "            DictionaryScreen(onClickBack = {})", 1)
+          p.write_text(s)
+          print("Applied voiceView initialization and DictionaryScreen named-argument fixes.")
+          PY
+
       - name: Build release APK
         run: |
           WRAPPER="$(find source -type f -name gradlew -print -quit)"
