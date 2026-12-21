@@ -74,7 +74,7 @@ jobs:
           grep -RniE 'voice typing|voice input|voice engine|voice language|voice pack|offline voice|Google voice' source/HeliBoard/app/src/main/res/values* 2>/dev/null > voice-audit/voice-strings.txt || true
           # Capture settings/about sources so the redesign and branding cleanup are auditable.
           mkdir -p voice-audit/settings-about
-          find source/HeliBoard/app/src/main/java -type f \\( -iname '*Settings*Screen*.kt' -o -iname '*About*.kt' -o -iname 'SearchSettingsScreen.kt' -o -iname 'SettingsActivity*' \\) -print > voice-audit/settings-about/file-list.txt
+          find source/HeliBoard/app/src/main/java -type f \( -iname '*Settings*Screen*.kt' -o -iname '*About*.kt' -o -iname 'SearchSettingsScreen.kt' -o -iname 'SettingsActivity*' \) -print > voice-audit/settings-about/file-list.txt
           while IFS= read -r f; do
             [ -f "$f" ] || continue
             cp --parents "$f" voice-audit/settings-about/
