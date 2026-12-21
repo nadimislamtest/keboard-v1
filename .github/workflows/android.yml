@@ -3,6 +3,9 @@ on:
   push:
     branches: [standalone-rebuild]
   workflow_dispatch:
+concurrency:
+  group: shimul-keyboard-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
