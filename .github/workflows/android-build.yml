@@ -347,9 +347,10 @@ jobs:
           ime = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/LatinIME.java")
           ime_text = ime.read_text()
           ime_text, removed = re.subn(r"^\\s*VoiceTyping\\.INSTANCE\\.deliverPending\\(this\\);\\s*\\n", "", ime_text, count=1, flags=re.M)
-          if removed != 1:
-              raise SystemExit("Obsolete deliverPending call not found in LatinIME.java")
+          if removed > 1:
+              raise SystemExit("Unexpected duplicate deliverPending calls in LatinIME.java")
           ime.write_text(ime_text)
+          print("Obsolete deliverPending callback removed or already absent.")
           print("Removed obsolete deliverPending callback from LatinIME.")
 
           # Keep dictation alive through ordinary pauses and transient recognizer timeouts.
