@@ -64,6 +64,14 @@ jobs:
           cat voice-audit/file-list.txt
           echo "Voice implementation references:"
           sed -n '1,240p' voice-audit/search-results.txt
+          grep -RnlE 'PREF_VOICE_ENGINE|PREF_VOICE_LANGUAGE|PREF_VOICE_AUTO_PUNCTUATION|downloadVoicePacks' source/HeliBoard/app/src/main/java > voice-audit/settings-files.txt || true
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            mkdir -p "voice-audit/$(dirname "$f")"
+            cp "$f" "voice-audit/$f"
+          done < voice-audit/settings-files.txt
+          cp source/HeliBoard/app/src/main/AndroidManifest.xml voice-audit/AndroidManifest.xml
+          grep -RniE 'voice typing|voice input|voice engine|voice language|voice pack|offline voice|Google voice' source/HeliBoard/app/src/main/res/values* 2>/dev/null > voice-audit/voice-strings.txt || true
 
       - name: Upload voice source audit
         uses: actions/upload-artifact@v4
