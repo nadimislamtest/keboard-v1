@@ -455,6 +455,253 @@ jobs:
           m = m.replace('@mipmap/ic_launcher', '@drawable/ic_shimul_keyboard')
           manifest.write_text(m)
           print("Rebranded app and package namespace to com.shimul.keyboard; legal OSS notices were preserved.")
+
+          # Premium redesign of the main settings landing page. Keep existing navigation/actions intact.
+          settings_screen = app / "src/main/java/com/shimul/keyboard/settings/screens/MainSettingsScreen.kt"
+          settings_code = r'''// SPDX-License-Identifier: GPL-3.0-only
+          package com.shimul.keyboard.settings.screens
+
+          import androidx.compose.foundation.Image
+          import androidx.compose.foundation.layout.Arrangement
+          import androidx.compose.foundation.layout.Column
+          import androidx.compose.foundation.layout.Row
+          import androidx.compose.foundation.layout.WindowInsets
+          import androidx.compose.foundation.layout.WindowInsetsSides
+          import androidx.compose.foundation.layout.fillMaxWidth
+          import androidx.compose.foundation.layout.height
+          import androidx.compose.foundation.layout.only
+          import androidx.compose.foundation.layout.padding
+          import androidx.compose.foundation.layout.safeDrawing
+          import androidx.compose.foundation.layout.size
+          import androidx.compose.foundation.rememberScrollState
+          import androidx.compose.foundation.shape.RoundedCornerShape
+          import androidx.compose.foundation.verticalScroll
+          import androidx.compose.material3.Card
+          import androidx.compose.material3.CardDefaults
+          import androidx.compose.material3.MaterialTheme
+          import androidx.compose.material3.Scaffold
+          import androidx.compose.material3.Surface
+          import androidx.compose.material3.Text
+          import androidx.compose.runtime.Composable
+          import androidx.compose.ui.Modifier
+          import androidx.compose.ui.draw.clip
+          import androidx.compose.ui.graphics.Color
+          import androidx.compose.ui.res.painterResource
+          import androidx.compose.ui.res.stringResource
+          import androidx.compose.ui.text.font.FontWeight
+          import androidx.compose.ui.tooling.preview.Preview
+          import androidx.compose.ui.unit.dp
+          import com.shimul.keyboard.latin.R
+          import com.shimul.keyboard.latin.utils.SubtypeLocaleUtils.displayName
+          import com.shimul.keyboard.latin.utils.SubtypeSettings
+          import com.shimul.keyboard.latin.utils.Theme
+          import com.shimul.keyboard.settings.SearchSettingsScreen
+          import com.shimul.keyboard.settings.initPreview
+          import com.shimul.keyboard.latin.utils.previewDark
+          import androidx.compose.ui.platform.LocalContext
+
+          @Composable
+          fun MainSettingsScreen(
+              onClickLanguages: () -> Unit,
+              onClickTyping: () -> Unit,
+              onClickAppearance: () -> Unit,
+              onClickVoice: () -> Unit,
+              onClickDictionaries: () -> Unit,
+              onClickAdvanced: () -> Unit,
+              onClickBack: () -> Unit,
+          ) {
+              SearchSettingsScreen(
+                  onClickBack = onClickBack,
+                  title = stringResource(R.string.ime_settings),
+                  settings = emptyList(),
+              ) {
+                  val enabledSubtypes = SubtypeSettings.getEnabledSubtypes(true)
+                  Scaffold(contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) { innerPadding ->
+                      Column(
+                          Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                              .padding(innerPadding).padding(horizontal = 18.dp, vertical = 14.dp),
+                          verticalArrangement = Arrangement.spacedBy(16.dp)
+                      ) {
+                          Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                              Text("Make it yours", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                              Text("A cleaner, more personal typing experience.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                          }
+                          Surface(
+                              shape = RoundedCornerShape(22.dp),
+                              color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.62f),
+                              modifier = Modifier.fillMaxWidth()
+                          ) {
+                              Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                  Text("ACTIVE LANGUAGES", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+                                  Text(
+                                      enabledSubtypes.joinToString(", ") { it.displayName() }.ifBlank { "No languages selected" },
+                                      style = MaterialTheme.typography.titleMedium,
+                                      color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                      fontWeight = FontWeight.SemiBold
+                                  )
+                              }
+                          }
+                          Text("PERSONALIZATION", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                          Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                              SettingsCategoryCard("Languages", "Layouts & input methods", R.drawable.ic_settings_languages, Modifier.weight(1f), onClickLanguages)
+                              SettingsCategoryCard("Typing", "Correction & suggestions", R.drawable.ic_settings_correction, Modifier.weight(1f), onClickTyping)
+                          }
+                          Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                              SettingsCategoryCard("Appearance", "Theme, keys & toolbar", R.drawable.ic_settings_appearance, Modifier.weight(1f), onClickAppearance)
+                              SettingsCategoryCard("Voice input", "Dictation & voice options", R.drawable.ic_settings_preferences, Modifier.weight(1f), onClickVoice)
+                          }
+                          Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                              SettingsCategoryCard("Dictionary", "Personal words & clipboard", R.drawable.ic_dictionary, Modifier.weight(1f), onClickDictionaries)
+                              SettingsCategoryCard("Advanced", "More controls & app info", R.drawable.ic_settings_advanced, Modifier.weight(1f), onClickAdvanced)
+                          }
+                          Text("Keyboard by Shimul", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp))
+                      }
+                  }
+              }
+          }
+
+          @Composable
+          private fun SettingsCategoryCard(
+              title: String,
+              description: String,
+              icon: Int,
+              modifier: Modifier,
+              onClick: () -> Unit
+          ) {
+              Card(
+                  onClick = onClick,
+                  modifier = modifier.height(148.dp),
+                  shape = RoundedCornerShape(22.dp),
+                  colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.58f)),
+                  elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+              ) {
+                  Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                      Surface(
+                          modifier = Modifier.size(40.dp),
+                          shape = RoundedCornerShape(13.dp),
+                          color = MaterialTheme.colorScheme.primaryContainer
+                      ) {
+                          Image(
+                              painter = painterResource(icon),
+                              contentDescription = null,
+                              modifier = Modifier.padding(9.dp)
+                          )
+                      }
+                      Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                      Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                  }
+              }
+          }
+
+          @Preview
+          @Composable
+          private fun PreviewScreen() {
+              initPreview(LocalContext.current)
+              Theme(previewDark) {
+                  Surface { MainSettingsScreen({}, {}, {}, {}, {}, {}, {}) }
+              }
+          }
+          '''
+          settings_screen.write_text(settings_code.replace("          ", ""), encoding="utf-8")
+          print("Rebuilt main settings landing page with premium two-column category cards.")
+
+          # Remove legacy HeliBoard project/community links from the About screen, but keep useful app controls.
+          about_screen = app / "src/main/java/com/shimul/keyboard/settings/screens/AboutScreen.kt"
+          about = about_screen.read_text(encoding="utf-8")
+          about = re.sub(
+              r'fun aboutItems\(\): List<Any\?> \{.*?\n\}',
+              '''fun aboutItems(): List<Any?> = listOf(
+              SettingsWithoutKey.APP,
+              SettingsWithoutKey.VERSION,
+              SettingsWithoutKey.LICENSE,
+              SettingsWithoutKey.HIDDEN_FEATURES,
+              SettingsWithoutKey.SAVE_LOG,
+          )''',
+              about, count=1, flags=re.S)
+          about = re.sub(
+              r'    Setting\(context, SettingsWithoutKey\.GITHUB_WIKI,.*?(?=    Setting\(context, SettingsWithoutKey\.SAVE_LOG,)',
+              '',
+              about, count=1, flags=re.S)
+          about_screen.write_text(about, encoding="utf-8")
+          print("Removed legacy wiki, community and GitHub link rows from About.")
+
+          # Remove old HeliBoard URLs from user-facing README/docs and point the source link at this fork.
+          for doc in project.rglob("*"):
+              if not doc.is_file() or doc.suffix.lower() not in {".md", ".txt", ".html"}:
+                  continue
+              if doc.name.upper() in legal_names:
+                  continue
+              try:
+                  body = doc.read_text(encoding="utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              body = re.sub(r'https?://github\.com/HeliBorg/HeliBoard(?:/[^\s)>]*)?', 'https://github.com/nadimislamtest/keboard-v1', body, flags=re.I)
+              body = re.sub(r'https?://github\.com/helium314/HeliBoard(?:/[^\s)>]*)?', 'https://github.com/nadimislamtest/keboard-v1', body, flags=re.I)
+              if body != doc.read_text(encoding="utf-8"):
+                  doc.write_text(body, encoding="utf-8")
+
+          # Voice reliability: longer startup allowance, ranked multi-hypothesis results,
+          # bounded retries for Android error 11, and no silent stop after a short pause.
+          voice_path = app / "src/main/java/com/shimul/keyboard/latin/VoiceTyping.kt"
+          voice = voice_path.read_text(encoding="utf-8")
+          voice = voice.replace("private const val START_TIMEOUT_MS = 6000L", "private const val START_TIMEOUT_MS = 12000L", 1)
+          voice = voice.replace("EXTRA_MAX_RESULTS, 1", "EXTRA_MAX_RESULTS, 5", 1)
+          voice = voice.replace("EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2500L", "EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 8000L", 1)
+          voice = voice.replace("EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 2000L", "EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 6000L", 1)
+          voice = voice.replace("if (s.silentRounds >= 3) stop() else restartSoon(s)", "if (s.silentRounds >= 12) stop() else restartSoon(s, 450)", 1)
+          voice = voice.replace("private fun restartSoon(s: Session, delayMs: Long = 150)", "private fun restartSoon(s: Session, delayMs: Long = 350)", 1)
+          if "var serverDisconnectRetries = 0" not in voice:
+              voice = voice.replace("var busyRetries = 0", "var busyRetries = 0\n        var serverDisconnectRetries = 0", 1)
+          if "SpeechRecognizer.ERROR_SERVER_DISCONNECTED ->" not in voice:
+              anchor = "                SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->"
+              branch = """                SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> {
+                      if (s.serverDisconnectRetries < 3) {
+                          s.serverDisconnectRetries++
+                          restartSoon(s, 900L * s.serverDisconnectRetries)
+                      } else nextAttempt(s, "speech service disconnected (11)")
+                  }
+          """
+              if anchor not in voice:
+                  raise SystemExit("Voice error handler anchor missing for code 11 recovery")
+              voice = voice.replace(anchor, branch + anchor, 1)
+          if "private fun bestTranscript(" not in voice:
+              marker = "    private fun listener(s: Session) = object : RecognitionListener {"
+              helper = """    private fun bestTranscript(s: Session, bundle: Bundle?): String? {
+                  val candidates = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return null
+                  if (candidates.isEmpty()) return null
+                  val confidence = bundle.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
+                  fun bangla(text: String) = text.any { it in '\\u0980'..'\\u09FF' }
+                  fun score(text: String, index: Int): Float {
+                      val value = text.trim()
+                      if (value.isEmpty()) return -100f
+                      var result = confidence?.getOrNull(index)?.takeIf { it >= 0f }?.times(2f) ?: 0f
+                      if (s.mode == MODE_BANGLA) result += if (bangla(value)) 4f else -4f
+                      if (s.mode == MODE_ENGLISH) result += if (bangla(value)) -4f else 4f
+                      val words = value.split(Regex("\\s+")).filter { it.isNotBlank() }
+                      if (words.size > 2 && words.zipWithNext().any { it.first.equals(it.second, true) }) result -= 1.5f
+                      if (value.length == 1 && value.first().isLetterOrDigit()) result -= 0.5f
+                      return result
+                  }
+                  return candidates.mapIndexed { index, text -> text to score(text, index) }
+                      .maxByOrNull { it.second }?.first
+              }
+
+          """
+              if marker not in voice:
+                  raise SystemExit("Voice transcript helper insertion point missing")
+              voice = voice.replace(marker, helper + marker, 1)
+          voice = voice.replace(
+              "partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()",
+              "bestTranscript(s, partialResults)", 1)
+          voice = voice.replace(
+              "results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()",
+              "bestTranscript(s, results)", 1)
+          voice = voice.replace(
+              "s.silentRounds = 0\n                commit(s.ime, text)",
+              "s.silentRounds = 0\n                s.serverDisconnectRetries = 0\n                commit(s.ime, text)", 1)
+          voice_path.write_text(voice, encoding="utf-8")
+          print("Improved voice startup tolerance, multi-result transcript ranking, pause handling and error-11 recovery.")
+
           # Keep the settings wording honest and remove the suggestion that the popup is required.
           p = Path("source/HeliBoard/app/src/main/res/values/strings.xml")
           xml = p.read_text()
