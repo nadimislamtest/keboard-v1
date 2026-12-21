@@ -39,8 +39,8 @@ class ShimulImeService : InputMethodService() {
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var clipboard: ClipboardManager
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener { captureClipboard() }
-    private val bg = 0xFF090D17.toInt()
-    private val key = 0xFF202A3D.toInt()
+    private var bg = 0xFF090D17.toInt()
+    private var key = 0xFF202A3D.toInt()
     private val muted = 0xFF35415A.toInt()
     private var accent = 0xFF8068F7.toInt()
     private var keyHeight = 42
@@ -116,8 +116,7 @@ class ShimulImeService : InputMethodService() {
         bottom.addView(keyButton("↵", accent, {
             val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
             if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) currentInputConnection?.performEditorAction(action)
-            else currentInputConnection?.commitText("
-", 1)
+            else currentInputConnection?.commitText("\n", 1)
         }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1.1f))
         root.addView(bottom)
         return root
@@ -159,8 +158,7 @@ class ShimulImeService : InputMethodService() {
         }
         if (composing.isNotEmpty()) { ic.finishComposingText(); composing = "" }
         ic.commitText(v, 1)
-        if (prefs().getBoolean("auto_caps", true) && v in listOf(".", "!", "?", "
-")) shift = true
+        if (prefs().getBoolean("auto_caps", true) && v in listOf(".", "!", "?", "\n")) shift = true
         updateSuggestions()
     }
     private fun backspace() {
