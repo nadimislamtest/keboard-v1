@@ -27,6 +27,7 @@ class ShimulImeService : InputMethodService() {
     private var shift = false
     private var symbols = false
     private var composing = ""
+    private var defaultVoiceRetries = 0
     private var recognizer: SpeechRecognizer? = null
     private val handler = Handler(Looper.getMainLooper())
     private val bg = 0xFF090D17.toInt()
@@ -109,6 +110,7 @@ class ShimulImeService : InputMethodService() {
     private fun launchSettings(){ startActivity(Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     private fun startVoice(useGoogle: Boolean = true){
         if(!SpeechRecognizer.isRecognitionAvailable(this)) return
+        if (useGoogle) defaultVoiceRetries = 0
         stopVoice()
         val googleService = ComponentName(
             "com.google.android.googlequicksearchbox",
@@ -126,7 +128,7 @@ class ShimulImeService : InputMethodService() {
             override fun onEndOfSpeech() {}
             override fun onError(e:Int){
                 if (useGoogle) handler.postDelayed({ startVoice(false) }, 500)
-                else if (e==SpeechRecognizer.ERROR_SERVER_DISCONNECTED) handler.postDelayed({ startVoice(false) }, 900)
+                else if (e==SpeechRecognizer.ERROR_SERVER_DISCONNECTED && defaultVoiceRetries < 2) { defaultVoiceRetries++; handler.postDelayed({ startVoice(false) }, 900L * defaultVoiceRetries) }
                 else stopVoice()
             }
             override fun onResults(b:Bundle?){ val list=b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); val best=list?.firstOrNull(); if(!best.isNullOrBlank()) currentInputConnection?.commitText(best,1); stopVoice() }
