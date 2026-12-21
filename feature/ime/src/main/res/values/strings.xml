@@ -1,0 +1,4 @@
+<resources>
+    <string name="ime_service_name">Kiebord Service</string>
+    <string name="ime_name">Kiebord</string>
+</resources>
