@@ -20,8 +20,9 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
-import android.widget.Button
+import android.widget.TextView
 import android.widget.LinearLayout
 import java.util.Locale
 import org.json.JSONArray
@@ -77,9 +78,9 @@ class ShimulImeService : InputMethodService() {
             "pink" -> 0xFFE05A91.toInt()
             else -> 0xFF8068F7.toInt()
         }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(3, 3, 3, 3); setBackgroundColor(bg) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3), dp(3), dp(3), dp(4)); setBackgroundColor(bg); layoutParams = ViewGroup.LayoutParams(-1, dp(252)); isFocusable = false }
         val toolbar = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        listOf("☺", "🌐", "🎙", "▤", "⚙").forEachIndexed { i, icon ->
+        listOf("☻", "🌐", "🎙", "▤", "⚙").forEachIndexed { i, icon ->
             toolbar.addView(keyButton(icon, if (i == 1 && bangla) accent else key, {
                 when (i) {
                     0 -> showEmoji()
@@ -88,24 +89,25 @@ class ShimulImeService : InputMethodService() {
                     3 -> { clipboardOpen = !clipboardOpen; refresh() }
                     4 -> launchSettings()
                 }
-            }, 34), LinearLayout.LayoutParams(0, 34, 1f).apply { setMargins(2, 0, 2, 4) })
+            }, 32), LinearLayout.LayoutParams(0, dp(32), 1f).apply { setMargins(dp(2), 0, dp(2), dp(3)) })
         }
-        root.addView(toolbar)
-        if (clipboardOpen) { root.addView(buildClipboardPanel()); return root }
+        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(35)))
+        if (clipboardOpen) { root.addView(buildClipboardPanel(), LinearLayout.LayoutParams(-1, 0, 1f)); return root }
         suggestionRow = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        root.addView(suggestionRow, LinearLayout.LayoutParams(-1, 28))
+        root.addView(suggestionRow, LinearLayout.LayoutParams(-1, dp(25)))
         updateSuggestions()
         val rows = if (symbols) listOf("1234567890", "@#$%&-+()", "*/:;!?'") else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
         rows.forEachIndexed { index, line ->
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-            if (index == 2 && !symbols) row.addView(keyButton("⇧", key, { shift = !shift; refresh() }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1.25f))
+            if (index == 1 && !symbols) row.setPadding(dp(12), 0, dp(12), 0)
+            if (index == 2 && !symbols) row.addView(keyButton("⇧", key, { shift = !shift; refresh() }, 39), LinearLayout.LayoutParams(0, dp(39), 1.25f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             line.forEach { ch ->
                 val shown = if (shift) ch.uppercaseChar() else ch
                 row.addView(keyButton(shown.toString(), key, { typeKey(shown.toString()) }, keyHeight),
-                    LinearLayout.LayoutParams(0, keyHeight, 1f).apply { setMargins(2, 3, 2, 3) })
+                    LinearLayout.LayoutParams(0, dp(39), 1f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             }
-            if (index == 2 && !symbols) row.addView(keyButton("⌫", key, { backspace() }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1.25f))
-            root.addView(row)
+            if (index == 2 && !symbols) row.addView(keyButton("⌫", key, { backspace() }, 39), LinearLayout.LayoutParams(0, dp(39), 1.25f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
+            root.addView(row, LinearLayout.LayoutParams(-1, dp(43)))
         }
         val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         bottom.addView(keyButton(if (symbols) "ABC" else "?123", accent, { symbols = !symbols; refresh() }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1.35f))
@@ -118,15 +120,17 @@ class ShimulImeService : InputMethodService() {
             if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) currentInputConnection?.performEditorAction(action)
             else currentInputConnection?.commitText("\n", 1)
         }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1.1f))
-        root.addView(bottom)
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(43)))
         return root
     }
 
-    private fun keyButton(label: String, color: Int, action: () -> Unit, h: Int): Button = Button(this).apply {
-        text = label; setTextColor(Color.WHITE); textSize = if (label.length > 2) 11f else 17f
-        isAllCaps = false; typeface = Typeface.DEFAULT_BOLD
-        background = GradientDrawable().apply { setColor(color); cornerRadius = 12f }
-        setPadding(0, 0, 0, 0); minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun keyButton(label: String, color: Int, action: () -> Unit, h: Int): TextView = TextView(this).apply {
+        text = label; setTextColor(Color.WHITE); textSize = when { label == "space" -> 14f; label.length > 2 -> 11f; else -> 18f }
+        gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
+        background = GradientDrawable().apply { setColor(color); cornerRadius = dp(7).toFloat() }
+        setPadding(dp(1), 0, dp(1), 0); minWidth = 0; minimumWidth = 0; isClickable = true; isFocusable = false
         setOnClickListener { feedback(); action() }
     }
     private fun refresh() { setInputView(buildKeyboard()) }
