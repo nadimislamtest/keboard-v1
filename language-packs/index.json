@@ -1,0 +1,82 @@
+[
+  {
+    "id": "tr",
+    "name": "Türkçe (Turkish)",
+    "language": "tr",
+    "version": 1,
+    "author": "Emon Bhuiyan",
+    "description": "Türkçe (Turkish) (3 layout(s) and dictionary)",
+    "downloadUrl": "https://raw.githubusercontent.com/JayedAhsan/Kiebord/main/language-packs/releases/tr.bornolang",
+    "sha256": "bb9abcfe8942e62808340bfa965977f36bf2fbc6b6547a0724afb0eb168a5dc6",
+    "sizeBytes": 882835,
+    "hasDictionary": true,
+    "credit": "Turkish layouts based on TS 2117 standard; wordlist from AOSP LatinIME",
+    "dictionaryCredit": "Android Open Source Project (AOSP LatinIME)",
+    "dictionaryLicense": "Apache-2.0"
+  },
+  {
+    "id": "khipro",
+    "name": "Khipro Layouts",
+    "language": "bn",
+    "version": 1,
+    "author": "Khipro Team (rank_coder)",
+    "description": "Khipro Layouts (2 layout(s))",
+    "downloadUrl": "https://raw.githubusercontent.com/JayedAhsan/Kiebord/main/language-packs/releases/khipro.bornolang",
+    "sha256": "5fdfdef216caab14d3e6f9ddcad654b3e8ffa679db49fd76de599eb7329585ed",
+    "sizeBytes": 20715,
+    "hasDictionary": false,
+    "credit": "Touchscreen-optimized m17n input method rules for Bangla typing (https://github.com/KhiproTeam/khipro-mim-touchscreen and https://github.com/KhiproTeam/khipro-dark-m17n)"
+  },
+  {
+    "id": "unijoy",
+    "name": "Unijoy Layout",
+    "language": "bn",
+    "version": 2,
+    "author": "Md. Rifat Hasan Jihan",
+    "description": "Unijoy fixed Bangla keyboard layout",
+    "downloadUrl": "https://raw.githubusercontent.com/JayedAhsan/Kiebord/main/language-packs/releases/unijoy.bornolang",
+    "sha256": "4a2148d1c501f0a21e0862711421c8cad0b8ce11d1d04f2374d109b131ac13c1",
+    "sizeBytes": 2489,
+    "hasDictionary": false,
+    "credit": "Original Unijoy Bangla Unicode layout by Ekushey (https://ekushey.org)"
+  },
+  {
+    "id": "inscript",
+    "name": "Bangla InScript Layouts",
+    "language": "bn",
+    "version": 2,
+    "author": "Codepotro",
+    "description": "Bangla InScript fixed keyboard layouts (Borno shifted & AOSP)",
+    "downloadUrl": "https://raw.githubusercontent.com/JayedAhsan/Kiebord/main/language-packs/releases/inscript.bornolang",
+    "sha256": "3ef65ffba36036704821d39e6fce423084ebc9284b549de6b574adf3fed6d914",
+    "sizeBytes": 4507,
+    "hasDictionary": false,
+    "credit": "Based on InScript mobile layout"
+  },
+  {
+    "id": "akkhor",
+    "name": "Akkhor Layout",
+    "language": "bn",
+    "version": 1,
+    "author": "Codepotro",
+    "description": "Akkhor fixed Bangla keyboard layout",
+    "downloadUrl": "https://raw.githubusercontent.com/JayedAhsan/Kiebord/main/language-packs/releases/akkhor.bornolang",
+    "sha256": "1eca5debd12f5c9dbe65152a1242732c21efb92f49ddc5c9f64d3e2b536b8f67",
+    "sizeBytes": 3020,
+    "hasDictionary": false,
+    "credit": "Based on AOSP LatinIME rows_bengali_akkhor / rowkeys_bengali_akkhor1-3 (Apache-2.0)"
+  },
+  {
+    "id": "national_plus",
+    "name": "জাতীয়+ (National Plus)",
+    "language": "bn",
+    "version": 1,
+    "author": "Codepotro",
+    "description": "জাতীয় (BSTI) fixed Bangla keyboard layout with shifted keys on long-press",
+    "downloadUrl": "https://raw.githubusercontent.com/JayedAhsan/Kiebord/main/language-packs/releases/national_plus.bornolang",
+    "sha256": "2e16f286f55a625f4bbb1a496642846c06422ee4f2aa1e77be42d3409277d30e",
+    "sizeBytes": 2572,
+    "hasDictionary": false,
+    "credit": "Based on National BSTI (BDS 1738:2018) layout by Codepotro"
+  }
+]

@@ -1,0 +1,187 @@
+name: Shimul Keyboard — Kiebord Rust Build
+
+on:
+  push:
+    branches: [shimul-kiebord-rebuild]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: shimul-kiebord-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  import-or-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout Shimul Keyboard repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Import complete upstream Kiebord source
+        if: ${{ !hashFiles('native/borno-engine/Cargo.toml') }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone https://github.com/JayedAhsan/Kiebord.git "$RUNNER_TEMP/kiebord"
+          git -C "$RUNNER_TEMP/kiebord" checkout 68819cf0c14c211611d39788b784241f9d95fb24
+          rsync -a --delete --exclude='.git/' --exclude='.github/' "$RUNNER_TEMP/kiebord/" ./
+          cp README.md UPSTREAM_README.md
+          cat > README.md <<'EOF'
+          # Shimul Keyboard
+
+          A customized GPL-3.0 Android keyboard based on Kiebord (Borno Community Edition), with Shimul Keyboard branding.
+
+          ## Features
+          - Bangla phonetic and fixed-layout input plus English QWERTY
+          - Native Rust transliteration, dictionaries and gesture processing
+          - Swipe typing, word suggestions, clipboard history and text editing
+          - Emoji search, system voice typing, one-handed mode and resizing
+          - Themes, haptics, custom layouts and language packs
+
+          ## Build
+          The Android release workflow compiles the Rust engine for ARM64 only to reduce APK size on modern Android phones.
+
+          ## License and attribution
+          Modified derivative of [Kiebord](https://github.com/JayedAhsan/Kiebord), GNU GPL-3.0. Original license and author attribution are retained in LICENSE and UPSTREAM_ATTRIBUTION.md. This app is independently branded and is not affiliated with Codepotro.
+          EOF
+          cat > UPSTREAM_ATTRIBUTION.md <<'EOF'
+          # Upstream attribution
+
+          This application includes and modifies source code from **Kiebord (Borno Community Edition)**.
+
+          - Original project: https://github.com/JayedAhsan/Kiebord
+          - Original lead maintainer / author credited by the project: **Jayed Ahsan Saad (@JayedAhsan)**
+          - Organization: **Codepotro**
+          - Upstream license: **GNU General Public License v3.0 (GPL-3.0)**
+
+          The upstream LICENSE file is retained. The upstream project README is preserved as UPSTREAM_README.md. This fork changes the application branding, Android application ID, icon, and native build targets. It is not an official Codepotro or Borno release.
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace('applicationId = "com.codepotro.borno.kiebord"', 'applicationId = "com.shimul.key"')
+          s = s.replace('versionCode = 30', 'versionCode = 31')
+          s = s.replace('versionName = "0.3.7"', 'versionName = "1.0.0"')
+          p.write_text(s)
+
+          p = Path("feature/ime/build.gradle.kts")
+          s = p.read_text()
+          s = s.replace('"-t", "arm64-v8a",\n        "-t", "armeabi-v7a",\n        "-t", "x86_64",', '"-t", "arm64-v8a",')
+          s = s.replace("64-bit and 32-bit ARM & x86_64", "64-bit ARM only for a smaller device-specific APK")
+          p.write_text(s)
+
+          Path("app/src/main/res/values/strings.xml").write_text("""<resources>
+              <string name="app_name">Shimul Keyboard</string>
+              <string name="ime_name">Shimul Keyboard</string>
+              <string name="ime_settings">Shimul Keyboard Settings</string>
+          </resources>
+          """)
+          Path("app/src/main/res/values/colors.xml").write_text("""<?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#101522</color>
+          </resources>
+          """)
+          icon = """<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp"
+              android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#E9F7F6"
+                  android:pathData="M17,28h74c4.4,0 8,3.6 8,8v36c0,4.4 -3.6,8 -8,8H17c-4.4,0 -8,-3.6 -8,-8V36c0,-4.4 3.6,-8 8,-8z"/>
+              <path android:fillColor="#101522"
+                  android:pathData="M20,37h10v8H20zM35,37h10v8H35zM50,37h10v8H50zM65,37h10v8H65zM80,37h8v8H80zM17,51h10v8H17zM32,51h10v8H32zM47,51h10v8H47zM62,51h10v8H62zM77,51h14v8H77z"/>
+              <path android:fillColor="#12CDBB"
+                  android:pathData="M22,65h12v8H22zM39,65h31v8H39zM77,65h12v8H77z"/>
+          </vector>
+          """
+          for name in ["ic_launcher_foreground.xml", "ic_launcher.xml", "ic_borno_icon.xml", "ic_kiebord_top.xml"]:
+              target = Path("app/src/main/res/drawable") / name
+              if target.exists():
+                  target.write_text(icon)
+          for name in ["ic_launcher.xml", "ic_launcher_round.xml"]:
+              target = Path("app/src/main/res/mipmap") / name
+              if target.exists():
+                  target.write_text(icon)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import Kiebord GPL-3.0 source and brand as Shimul Keyboard"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          curl --fail --silent --show-error -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/dispatches" \
+            -d "{\"ref\":\"$GITHUB_REF_NAME\"}"
+
+      - name: Set up JDK 17
+        if: ${{ hashFiles('native/borno-engine/Cargo.toml') != '' }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK 36 and NDK
+        if: ${{ hashFiles('native/borno-engine/Cargo.toml') != '' }}
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0 ndk;26.2.11394342'
+
+      - name: Set up Rust for Android ARM64
+        if: ${{ hashFiles('native/borno-engine/Cargo.toml') != '' }}
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install cargo-ndk
+        if: ${{ hashFiles('native/borno-engine/Cargo.toml') != '' }}
+        run: cargo install cargo-ndk --locked
+
+      - name: Build and test release
+        if: ${{ hashFiles('native/borno-engine/Cargo.toml') != '' }}
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/26.2.11394342
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m"
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest assembleRelease --no-daemon --max-workers=2 --stacktrace
+
+      - name: Sign release APK
+        if: ${{ hashFiles('native/borno-engine/Cargo.toml') != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/release -name '*.apk' -print -quit)
+          test -n "$APK"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass "pass:$KEYSTORE_PASSWORD" --ks-key-alias "$KEY_ALIAS" --key-pass "pass:$KEY_PASSWORD" "$APK"
+          else
+            keytool -genkeypair -keystore "$RUNNER_TEMP/shimul-fallback.jks" -storepass changeit -keypass changeit -alias shimul -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Shimul Keyboard, O=Shimul, C=BD"
+            "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks "$RUNNER_TEMP/shimul-fallback.jks" --ks-pass pass:changeit --ks-key-alias shimul --key-pass pass:changeit "$APK"
+          fi
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          mkdir -p release-output
+          cp "$APK" release-output/Shimul-Keyboard-release.apk
+          ls -lh release-output/Shimul-Keyboard-release.apk
+
+      - name: Upload release APK
+        if: ${{ hashFiles('native/borno-engine/Cargo.toml') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: shimul-keyboard-rust-arm64-release
+          path: release-output/Shimul-Keyboard-release.apk
+          if-no-files-found: error
+          retention-days: 14
