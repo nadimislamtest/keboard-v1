@@ -118,7 +118,7 @@ class ShimulImeService : InputMethodService() {
         val numbers = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         "1234567890".forEach { ch ->
             numbers.addView(keyButton(ch.toString(), key, { typeKey(ch.toString()) }, rowHeight),
-                LinearLayout.LayoutParams(0, dp(rowHeight - 2), 1f).apply { setMargins(dp(1), dp(1), dp(1), dp(2)) })
+                LinearLayout.LayoutParams(0, dp(rowHeight - 2), 1f).apply { setMargins(dp(2), dp(1), dp(2), dp(2)) })
         }
         root.addView(numbers, LinearLayout.LayoutParams(-1, dp(rowHeight)))
 
@@ -127,11 +127,11 @@ class ShimulImeService : InputMethodService() {
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
             if (index == 1 && !symbols) row.setPadding(dp(17), 0, dp(17), 0)
             if (index == 2 && !symbols) row.addView(keyButton("⇧", key, { shift = !shift; refresh() }, rowHeight),
-                LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
+                LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
             line.forEach { ch ->
                 val shown = if (shift) ch.uppercaseChar() else ch
                 row.addView(keyButton(shown.toString(), key, { typeKey(shown.toString()) }, rowHeight),
-                    LinearLayout.LayoutParams(0, dp(rowHeight), 1f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
+                    LinearLayout.LayoutParams(0, dp(rowHeight), 1f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
             }
             if (index == 2 && !symbols) row.addView(keyButton("⌫", key, { backspace() }, rowHeight).apply {
                 setOnLongClickListener {
@@ -147,7 +147,7 @@ class ShimulImeService : InputMethodService() {
                     }
                     false
                 }
-            }, LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
+            }, LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) })
             root.addView(row, LinearLayout.LayoutParams(-1, dp(rowHeight)))
         }
 
@@ -155,7 +155,7 @@ class ShimulImeService : InputMethodService() {
         bottom.addView(keyButton(if (symbols) "ABC" else "?123", accent, { symbols = !symbols; refresh() }, rowHeight),
             LinearLayout.LayoutParams(0, dp(rowHeight), 1.25f).apply { setMargins(dp(1), 0, dp(1), 0) })
         bottom.addView(keyButton(",", key, { typeKey(",") }, rowHeight),
-            LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
+            LinearLayout.LayoutParams(0, dp(rowHeight), .65f).apply { setMargins(dp(1), 0, dp(1), 0) })
         bottom.addView(keyButton("🌐", key, {
             if (composing.isNotEmpty()) {
                 currentInputConnection?.finishComposingText()
@@ -226,7 +226,12 @@ class ShimulImeService : InputMethodService() {
     private fun keyButton(label: String, color: Int, action: () -> Unit, h: Int): TextView = TextView(this).apply {
         text = label; setTextColor(Color.WHITE); textSize = when { label == "space" -> 14f; label.length > 2 -> 11f; else -> 18f }
         gravity = Gravity.CENTER; typeface = Typeface.DEFAULT_BOLD
-        background = GradientDrawable().apply { setColor(color); cornerRadius = dp(7).toFloat() }
+        background = GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(7).toFloat()
+            val darkTheme = prefs().getBoolean("dark", true)
+            setStroke(dp(1), if (darkTheme) 0xFF50596B.toInt() else 0xFFB7C0D0.toInt())
+        }
         setPadding(dp(1), 0, dp(1), 0); minWidth = 0; minimumWidth = 0; isClickable = true; isFocusable = false
         setOnClickListener { feedback(); action() }
     }
