@@ -1,6 +1,7 @@
 package com.shimul.key
 
 import android.content.Context
+import android.content.ComponentName
 import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
@@ -106,17 +107,28 @@ class ShimulImeService : InputMethodService() {
     }
     private fun showEmoji(){ currentInputConnection?.commitText("😀 😍 🥰 😂 😊 ❤️ 👍 🙏",1) }
     private fun launchSettings(){ startActivity(Intent(this,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-    private fun startVoice(){
+    private fun startVoice(useGoogle: Boolean = true){
         if(!SpeechRecognizer.isRecognitionAvailable(this)) return
         stopVoice()
-        recognizer=SpeechRecognizer.createSpeechRecognizer(this)
+        val googleService = ComponentName(
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.voicesearch.serviceapi.GoogleRecognitionService"
+        )
+        recognizer = if (useGoogle) {
+            try { SpeechRecognizer.createSpeechRecognizer(this, googleService) }
+            catch (_: Exception) { SpeechRecognizer.createSpeechRecognizer(this) }
+        } else SpeechRecognizer.createSpeechRecognizer(this)
         recognizer?.setRecognitionListener(object:RecognitionListener{
             override fun onReadyForSpeech(p:Bundle?) {}
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(r:Float) {}
             override fun onBufferReceived(b:ByteArray?) {}
             override fun onEndOfSpeech() {}
-            override fun onError(e:Int){ if(e==SpeechRecognizer.ERROR_SERVER_DISCONNECTED) handler.postDelayed({startVoice()},700) }
+            override fun onError(e:Int){
+                if (useGoogle) handler.postDelayed({ startVoice(false) }, 500)
+                else if (e==SpeechRecognizer.ERROR_SERVER_DISCONNECTED) handler.postDelayed({ startVoice(false) }, 900)
+                else stopVoice()
+            }
             override fun onResults(b:Bundle?){ val list=b?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); val best=list?.firstOrNull(); if(!best.isNullOrBlank()) currentInputConnection?.commitText(best,1); stopVoice() }
             override fun onPartialResults(b:Bundle?) {}
             override fun onEvent(t:Int,b:Bundle?) {}
