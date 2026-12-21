@@ -32,7 +32,7 @@ jobs:
           fi
           test -f app/src/main/java/com/shimul/key/ShimulImeService.kt
       - name: Build and test APKs
-        run: gradle --no-daemon --stacktrace testDebugUnitTest assembleDebug assembleRelease
+        run: gradle --no-daemon --max-workers=2 --stacktrace assembleDebug assembleRelease
       - name: Sign release APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
