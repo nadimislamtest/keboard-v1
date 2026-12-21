@@ -112,7 +112,7 @@ jobs:
           p = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/VoiceTyping.kt")
           v = p.read_text()
           import re
-          v, n = re.subn(r"private enum class Attempt \\{ ONDEVICE, DEFAULT, GOOGLE, DIALOG \\}",
+          v, n = re.subn(r"private enum class Attempt \{ ONDEVICE, DEFAULT, GOOGLE, DIALOG \}",
                          "private enum class Attempt { ONDEVICE, DEFAULT, GOOGLE }", v, count=1)
           if n != 1: raise SystemExit("Attempt enum patch failed")
           attempts = """        val attempts = when (engine) {
@@ -122,9 +122,9 @@ jobs:
                       ENGINE_GBOARD -> listOf(Attempt.GOOGLE, Attempt.DEFAULT)
                       else -> listOf(Attempt.GOOGLE, Attempt.DEFAULT)
                   }"""
-          v, n = re.subn(r"        val attempts = when \\(engine\\) \\{.*?        \\}", lambda m: attempts, v, count=1, flags=re.S)
+          v, n = re.subn(r"        val attempts = when \(engine\) \{.*?        \}", lambda m: attempts, v, count=1, flags=re.S)
           if n != 1: raise SystemExit("Voice engine routing patch failed")
-          v, n = re.subn(r"\\s*Attempt\\.DIALOG\\s*->\\s*\\{\\s*startDialog\\(s\\)\\s*return\\s*\\}\\s*", "\\n", v, count=1)
+          v, n = re.subn(r"\s*Attempt\.DIALOG\s*->\s*\{\s*startDialog\(s\)\s*return\s*\}\s*", "\n", v, count=1)
           if n != 1: raise SystemExit("Google dialog fallback removal failed")
           v = v.replace("if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(ime))",
                         "if (Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(ime))", 1)
