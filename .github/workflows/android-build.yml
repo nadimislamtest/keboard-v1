@@ -289,6 +289,120 @@ jobs:
           p.write_text(t)
           print("Improved Bangla spoken punctuation and question detection.")
 
+          # Remove the app-owned Google voice dialog completely.
+          p = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/VoiceTyping.kt")
+          v = p.read_text()
+          v = v.replace('    private var pendingText: String? = null\n    private var pendingIme: LatinIME? = null\n', '')
+          a = v.find('    private fun startDialog(s: Session) {')
+          b = v.find('    private fun commit(ime: LatinIME, text: String) {', a)
+          if a < 0 or b < 0:
+              raise SystemExit("Google dialog helper block not found")
+          v = v[:a] + v[b:]
+          # Use the service confidence scores to choose the strongest of up to five transcripts.
+          a = v.find('    private fun bestTranscript(s: Session, bundle: Bundle?): String? {')
+          b = v.find('    private fun listener(s: Session)', a)
+          if a < 0 or b < 0:
+              raise SystemExit("Transcript selection block not found")
+          helper = """    private fun bestTranscript(s: Session, bundle: Bundle?): String? {
+                  val candidates = bundle?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION) ?: return null
+                  if (candidates.isEmpty()) return null
+                  val confidence = bundle.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
+                  fun hasBangla(value: String) = value.any { it in '\\u0980'..'\\u09FF' }
+                  fun quality(value: String): Float {
+                      val trimmed = value.trim()
+                      if (trimmed.isEmpty()) return -100f
+                      var score = 0f
+                      if (s.mode == MODE_BANGLA) score += if (hasBangla(trimmed)) 4f else -4f
+                      if (s.mode == MODE_ENGLISH) score += if (hasBangla(trimmed)) -4f else 4f
+                      val words = trimmed.split(' ').filter { it.isNotBlank() }
+                      if (words.size > 2 && words.zipWithNext().any { it.first.equals(it.second, true) }) score -= 1f
+                      return score
+                  }
+                  return candidates.mapIndexed { index, value ->
+                      val serviceScore = confidence?.getOrNull(index)?.takeIf { it >= 0f } ?: 0f
+                      value to (quality(value) + serviceScore * 2f)
+                  }.maxByOrNull { it.second }?.first
+              }
+
+          """
+          v = v[:a] + helper + v[b:]
+          v = v.replace(".putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)",
+                        ".putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)", 1)
+          v = v.replace(".putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)",
+                        ".putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)", 1)
+          p.write_text(v)
+
+          manifest = Path("source/HeliBoard/app/src/main/AndroidManifest.xml")
+          m = manifest.read_text()
+          m, n = re.subn(r'\s*<activity\b(?=[^>]*android:name="[^"]*VoiceDialogActivity")[^>]*/>', '', m, count=1, flags=re.S)
+          if n != 1:
+              raise SystemExit("VoiceDialogActivity manifest entry not found")
+          manifest.write_text(m)
+          dialog_file = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/VoiceDialogActivity.kt")
+          if dialog_file.exists():
+              dialog_file.unlink()
+          print("Removed the Google voice popup Activity; voice recognition now ranks up to five results.")
+
+          # Rebrand user-visible identity and all Java/Kotlin package references to Shimul.
+          import shutil
+          project = Path("source/HeliBoard")
+          app = project / "app"
+          legal_names = {"LICENSE", "COPYING", "NOTICE", "NOTICE.txt", "THIRD_PARTY_NOTICES"}
+          text_ext = {".kt", ".java", ".xml", ".gradle", ".kts", ".properties", ".json", ".txt", ".md", ".pro", ".cpp", ".h", ".cc"}
+          for file in project.rglob("*"):
+              if not file.is_file() or file.suffix.lower() not in text_ext:
+                  continue
+              if file.name.upper() in legal_names or any(part.upper() in {"LICENSES", "THIRD_PARTY"} for part in file.parts):
+                  continue
+              try:
+                  content = file.read_text(encoding="utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              updated = content.replace("helium314.keyboard", "com.shimul.keyboard")
+              updated = updated.replace("HeliBoard", "Keyboard by Shimul")
+              updated = updated.replace("Heli Board", "Keyboard by Shimul")
+              if file.name in {"settings.gradle", "settings.gradle.kts"}:
+                  updated = re.sub(r'rootProject\.name\s*=\s*["\'][^"\']+["\']',
+                                   'rootProject.name = "KeyboardByShimul"', updated)
+              if file.parent.name.startswith("values") and file.suffix == ".xml":
+                  updated = re.sub(r'(<string\s+name="(?:english_ime_name|app_name)"[^>]*>).*?(</string>)',
+                                   r'\1Keyboard by Shimul\2', updated, flags=re.S)
+              if updated != content:
+                  file.write_text(updated, encoding="utf-8")
+
+          for source_root in list(app.rglob("java")) + list(app.rglob("kotlin")):
+              old = source_root / "helium314" / "keyboard"
+              if old.exists():
+                  target = source_root / "com" / "shimul" / "keyboard"
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  if target.exists():
+                      shutil.copytree(old, target, dirs_exist_ok=True)
+                      shutil.rmtree(old)
+                  else:
+                      shutil.move(str(old), str(target))
+                  try:
+                      (source_root / "helium314").rmdir()
+                  except OSError:
+                      pass
+
+          # Distinctive dark keyboard launcher icon with a cyan Shimul S.
+          res = app / "src/main/res"
+          (res / "drawable").mkdir(parents=True, exist_ok=True)
+          icon = res / "drawable/ic_shimul_keyboard.xml"
+          icon.write_text("""<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+              <path android:fillColor="#10131B" android:pathData="M18,4 L90,4 Q104,4 104,18 L104,90 Q104,104 90,104 L18,104 Q4,104 4,90 L4,18 Q4,4 18,4 Z"/>
+              <path android:fillColor="#EAF4FF" android:pathData="M22,29h12v9h-12z M39,29h12v9h-12z M56,29h12v9h-12z M73,29h12v9h-12z M22,43h12v9h-12z M39,43h12v9h-12z M56,43h12v9h-12z M73,43h12v9h-12z M22,57h12v9h-12z M39,57h12v9h-12z M56,57h12v9h-12z M73,57h12v9h-12z M34,71h40v8h-40z"/>
+              <path android:fillColor="#45D6FF" android:pathData="M55,68c-8,0 -14,4 -16,10l9,3c1,-3 3,-5 7,-5c4,0 6,2 6,4c0,3 -3,4 -8,5c-7,2 -12,5 -12,12h10c0,-3 2,-4 7,-6c7,-2 13,-5 13,-12c0,-7 -7,-11 -16,-11z"/>
+          </vector>
+          """, encoding="utf-8")
+          manifest = manifest
+          m = manifest.read_text()
+          m = m.replace('@mipmap/ic_launcher_round', '@drawable/ic_shimul_keyboard')
+          m = m.replace('@mipmap/ic_launcher', '@drawable/ic_shimul_keyboard')
+          manifest.write_text(m)
+          print("Rebranded app and package namespace to com.shimul.keyboard; legal OSS notices were preserved.")
           # Keep the settings wording honest and remove the suggestion that the popup is required.
           p = Path("source/HeliBoard/app/src/main/res/values/strings.xml")
           xml = p.read_text()
@@ -333,7 +447,7 @@ jobs:
           fi
           echo "Release APK: $APK"
           mkdir -p "$GITHUB_WORKSPACE/release-output"
-          cp "$APK" "$GITHUB_WORKSPACE/release-output/Keyboard-release.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/release-output/Keyboard-by-Shimul-release.apk"
 
       - name: Sign release APK when signing secrets are configured
         if: success()
@@ -360,7 +474,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: keyboard-release-apk
+          name: keyboard-by-shimul-release-apk
           path: release-output/Keyboard-release.apk
           if-no-files-found: error
           retention-days: 14
