@@ -346,11 +346,9 @@ jobs:
           # Remove the obsolete dialog callback left in the IME after dialog removal.
           ime = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/LatinIME.java")
           ime_text = ime.read_text()
-          ime_text, removed = re.subn(r"^\\s*VoiceTyping\\.INSTANCE\\.deliverPending\\(this\\);\\s*\\n", "", ime_text, count=1, flags=re.M)
-          if removed > 1:
-              raise SystemExit("Unexpected duplicate deliverPending calls in LatinIME.java")
+          ime_text, removed = re.subn(r"^[ \\t]*VoiceTyping\\.INSTANCE\\.deliverPending\\(this\\);[ \\t]*(?:\\r?\\n|$)", "", ime_text, count=0, flags=re.M)
           ime.write_text(ime_text)
-          print("Obsolete deliverPending callback removed or already absent.")
+          print(f"Removed {removed} obsolete deliverPending callback(s) from LatinIME.")
           print("Removed obsolete deliverPending callback from LatinIME.")
 
           # Keep dictation alive through ordinary pauses and transient recognizer timeouts.
