@@ -92,7 +92,7 @@ class ShimulImeService : InputMethodService() {
         suggestionRow = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         root.addView(suggestionRow, LinearLayout.LayoutParams(-1, 38))
         updateSuggestions()
-        val rows = if (symbols) listOf("1234567890", "@#$%&-+()", "*/:;!?'"") else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
+        val rows = if (symbols) listOf("1234567890", "@#$%&-+()", "*/:;!?'") else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
         rows.forEachIndexed { index, line ->
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
             if (index == 2 && !symbols) row.addView(keyButton("⇧", key, { shift = !shift; refresh() }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, 1.25f))
