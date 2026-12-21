@@ -54,26 +54,34 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+
           p = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/suggestions/SuggestionStripView.kt")
           s = p.read_text()
-          old = "    private val voiceView = VoiceWaveView(context)"
-          if old not in s:
+          declaration = "    private val voiceView = VoiceWaveView(context)\\n"
+          if declaration not in s:
               raise SystemExit("Expected voiceView declaration not found; refusing unsafe patch")
-          s = s.replace(old, "    private lateinit var voiceView: VoiceWaveView", 1)
-          marker = "    init {\n        val inflater = LayoutInflater.from(context)"
-          if marker not in s:
-              raise SystemExit("SuggestionStripView init marker not found")
-          s = s.replace(marker, "    init {\n        voiceView = VoiceWaveView(context)\n        val inflater = LayoutInflater.from(context)", 1)
-          p.write_text(s)
+          if s.index(declaration) < s.index("    init {"):
+              print("voiceView is already declared before init; no change needed")
+          else:
+              s = s.replace(declaration, "", 1)
+              anchor = "    private val dividerViews = ArrayList<View>()\\n"
+              if anchor not in s:
+                  raise SystemExit("SuggestionStripView property anchor not found")
+              s = s.replace(anchor, anchor + declaration, 1)
+              p.write_text(s)
+              print("Moved voiceView property initialization before init block.")
 
           p = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/settings/screens/DictionaryScreen.kt")
           s = p.read_text()
           old = "            DictionaryScreen { }"
-          if old not in s:
+          if old in s:
+              s = s.replace(old, "            DictionaryScreen(onClickBack = {})", 1)
+              p.write_text(s)
+              print("Fixed DictionaryScreen named argument.")
+          elif "DictionaryScreen(onClickBack = {})" in s:
+              print("DictionaryScreen call already fixed.")
+          else:
               raise SystemExit("Expected DictionaryScreen call not found; refusing unsafe patch")
-          s = s.replace(old, "            DictionaryScreen(onClickBack = {})", 1)
-          p.write_text(s)
-          print("Applied voiceView initialization and DictionaryScreen named-argument fixes.")
           PY
 
       - name: Build release APK
