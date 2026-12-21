@@ -156,8 +156,17 @@ class ShimulImeService : InputMethodService() {
             LinearLayout.LayoutParams(0, dp(rowHeight), 1.25f).apply { setMargins(dp(1), 0, dp(1), 0) })
         bottom.addView(keyButton(",", key, { typeKey(",") }, rowHeight),
             LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
+        bottom.addView(keyButton("🌐", key, {
+            if (composing.isNotEmpty()) {
+                currentInputConnection?.finishComposingText()
+                composing = ""
+            }
+            bangla = !bangla
+            refresh()
+        }, rowHeight),
+            LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
         bottom.addView(keyButton(if (bangla) "বাংলা · space" else "English · space", key, { typeKey(" ") }, rowHeight),
-            LinearLayout.LayoutParams(0, dp(rowHeight), 3.9f).apply { setMargins(dp(2), 0, dp(2), 0) })
+            LinearLayout.LayoutParams(0, dp(rowHeight), 3.25f).apply { setMargins(dp(2), 0, dp(2), 0) })
         bottom.addView(keyButton(".", key, { typeKey(".") }, rowHeight),
             LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
         bottom.addView(keyButton("↵", accent, {
