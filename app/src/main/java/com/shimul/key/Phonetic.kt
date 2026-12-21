@@ -22,7 +22,7 @@ object Phonetic {
         "sh" to "শ", "Ng" to "ঙ", "NG" to "ঞ", "Sh" to "ষ", "SH" to "ষ",
         "c" to "চ", "j" to "জ",
         "T" to "ট", "Th" to "ঠ", "D" to "ড", "Dh" to "ঢ", "N" to "ণ",
-        "R" to "ড়", "Rh" to "ঢ়", "S" to "শ", "Sh" to "ষ",
+        "R" to "ড়", "Rh" to "ঢ়", "S" to "শ",
         "k" to "ক", "g" to "গ", "t" to "ত", "d" to "দ", "n" to "ন",
         "p" to "প", "f" to "ফ", "b" to "ব", "v" to "ভ", "m" to "ম",
         "z" to "য", "r" to "র", "l" to "ল", "s" to "স", "h" to "হ",
@@ -34,7 +34,7 @@ object Phonetic {
         "a" to ("আ" to "া"), "i" to ("ই" to "ি"), "I" to ("ঈ" to "ী"),
         "u" to ("উ" to "ু"), "U" to ("ঊ" to "ূ"), "rri" to ("ঋ" to "ৃ"),
         "e" to ("এ" to "ে"), "OI" to ("ঐ" to "ৈ"),
-        "o" to ("ও" to "ো"), "O" to ("ও" to "ো"), "OU" to ("ঔ" to "ৌ")
+        "o" to ("অ" to ""), "O" to ("ও" to "ো"), "OU" to ("ঔ" to "ৌ")
     )
 
     private val exact = mapOf(
