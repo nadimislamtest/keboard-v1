@@ -81,7 +81,7 @@ class ShimulImeService : InputMethodService() {
             setPadding(0,0,0,0); setOnClickListener { feedback(); action() }; layoutParams=lp
         }
     private fun labelButton(text:String,color:Int,action:()->Unit)=labelButton(text,color,action,LinearLayout.LayoutParams(0,42,1f))
-    private fun refresh(){ inputView=buildKeyboard() }
+    private fun refresh(){ setInputView(buildKeyboard()) }
     private fun feedback(){
         val p=getSharedPreferences("shimul_key",Context.MODE_PRIVATE)
         if(p.getBoolean("haptic",true)) try { (getSystemService(VIBRATOR_SERVICE) as Vibrator).vibrate(VibrationEffect.createOneShot(12,35)) } catch (_:Exception){}
