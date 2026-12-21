@@ -65,7 +65,7 @@ jobs:
           if init_index is None:
               raise SystemExit("SuggestionStripView init block not found")
           lines.insert(init_index, declaration)
-          p.write_text("\\n".join(lines) + "\\n")
+          p.write_text("\n".join(lines) + "\n")
           print("Moved voiceView property above init block.")
 
           p = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/settings/screens/DictionaryScreen.kt")
