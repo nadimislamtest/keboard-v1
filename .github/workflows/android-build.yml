@@ -457,7 +457,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          APK="$GITHUB_WORKSPACE/release-output/Keyboard-release.apk"
+          APK="$GITHUB_WORKSPACE/release-output/Keyboard-by-Shimul-release.apk"
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-keystore.jks"
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
@@ -475,6 +475,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: keyboard-by-shimul-release-apk
-          path: release-output/Keyboard-release.apk
+          path: release-output/Keyboard-by-Shimul-release.apk
           if-no-files-found: error
           retention-days: 14
