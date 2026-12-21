@@ -255,7 +255,10 @@ object InputModeResolver {
         val action = info.imeOptions and EditorInfo.IME_MASK_ACTION
 
    
-        if (action == EditorInfo.IME_ACTION_SEARCH) return true
+        // Multiline fields can be conversational prompts even when the app labels
+        // the action as SEARCH (for example, AI chat input). Treat only single-line
+        // search/go fields as search bars.
+        if (!isMultiline && action == EditorInfo.IME_ACTION_SEARCH) return true
 
         // Single-line fields with search/go action, autocomplete flag, or inside search widgets/browser bars
         if (!isMultiline) {
