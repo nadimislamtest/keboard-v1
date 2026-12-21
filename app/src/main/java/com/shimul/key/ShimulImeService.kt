@@ -43,7 +43,7 @@ class ShimulImeService : InputMethodService() {
     private val key = 0xFF202A3D.toInt()
     private val muted = 0xFF35415A.toInt()
     private var accent = 0xFF8068F7.toInt()
-    private var keyHeight = 48
+    private var keyHeight = 42
     private var suggestionRow: LinearLayout? = null
     private var tone: ToneGenerator? = null
 
@@ -67,14 +67,14 @@ class ShimulImeService : InputMethodService() {
 
     private fun prefs() = getSharedPreferences(P, 0)
     private fun buildKeyboard(): View {
-        keyHeight = prefs().getInt("key_height", 48).coerceIn(40, 64)
+        keyHeight = prefs().getInt("key_height", 42).coerceIn(34, 50)\n        val dark = prefs().getBoolean("dark", true)\n        bg = if (dark) 0xFF090D17.toInt() else 0xFFF0F1F6.toInt()\n        key = if (dark) 0xFF202A3D.toInt() else 0xFFDDE1EB.toInt()
         accent = when (prefs().getString("accent", "violet")) {
             "blue" -> 0xFF3478F6.toInt()
             "teal" -> 0xFF00A896.toInt()
             "pink" -> 0xFFE05A91.toInt()
             else -> 0xFF8068F7.toInt()
         }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(5, 7, 5, 7); setBackgroundColor(bg) }
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(3, 3, 3, 3); setBackgroundColor(bg) }
         val toolbar = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
         listOf("☺", "🌐", "🎙", "▤", "⚙").forEachIndexed { i, icon ->
             toolbar.addView(keyButton(icon, if (i == 1 && bangla) accent else key, {
@@ -85,12 +85,12 @@ class ShimulImeService : InputMethodService() {
                     3 -> { clipboardOpen = !clipboardOpen; refresh() }
                     4 -> launchSettings()
                 }
-            }, 42), LinearLayout.LayoutParams(0, 42, 1f).apply { setMargins(2, 0, 2, 4) })
+            }, 34), LinearLayout.LayoutParams(0, 34, 1f).apply { setMargins(2, 0, 2, 4) })
         }
         root.addView(toolbar)
         if (clipboardOpen) { root.addView(buildClipboardPanel()); return root }
         suggestionRow = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        root.addView(suggestionRow, LinearLayout.LayoutParams(-1, 38))
+        root.addView(suggestionRow, LinearLayout.LayoutParams(-1, 28))
         updateSuggestions()
         val rows = if (symbols) listOf("1234567890", "@#$%&-+()", "*/:;!?'") else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
         rows.forEachIndexed { index, line ->
@@ -140,7 +140,7 @@ class ShimulImeService : InputMethodService() {
         val ic = currentInputConnection ?: return
         if (v == " ") {
             if (composing.isNotEmpty()) {
-                if (bangla && prefs().getBoolean("phonetic", true)) ic.setComposingText(Phonetic.convert(composing), 1)
+                if (bangla && prefs().getBoolean("phonetic", true)) ic.setComposingText(Phonetic.convert(composing, prefs().getBoolean("phonetic_case_sensitive", true)), 1)
                 else if (!bangla && prefs().getBoolean("autocorrect", true)) ic.setComposingText(Lexicon.correct(composing, prefs()), 1)
                 else ic.setComposingText(composing, 1)
                 ic.finishComposingText(); composing = ""
@@ -171,7 +171,7 @@ class ShimulImeService : InputMethodService() {
         if (!prefs().getBoolean("prediction", true)) { row.visibility = View.GONE; return }
         val before = currentInputConnection?.getTextBeforeCursor(80, 0)?.toString().orEmpty()
         val previous = before.trimEnd().split(Regex("\\s+")).lastOrNull().orEmpty()
-        val words = if (bangla && composing.isNotBlank()) listOf(Phonetic.convert(composing), composing)
+        val words = if (bangla && composing.isNotBlank()) listOf(Phonetic.convert(composing, prefs().getBoolean("phonetic_case_sensitive", true)), composing)
             else Lexicon.suggest(composing, prefs(), previous)
         if (words.isEmpty()) { row.visibility = View.GONE; return }
         row.visibility = View.VISIBLE
