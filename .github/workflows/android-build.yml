@@ -1,4 +1,4 @@
-name: Android APK Build
+name: Android Release APK Build
 
 on:
   push:
@@ -40,12 +40,11 @@ jobs:
           echo "Extracted project files:"
           find source -maxdepth 3 -type f | head -80
 
-      - name: Locate Gradle project and build APK
+      - name: Build release APK
         run: |
           WRAPPER="$(find source -type f -name gradlew -print -quit)"
           if [ -z "$WRAPPER" ]; then
             echo "::error::No Gradle wrapper (gradlew) found in the uploaded ZIP."
-            echo "Top-level extracted files:"
             find source -maxdepth 4 -type f | head -200
             exit 1
           fi
@@ -54,24 +53,53 @@ jobs:
           cd "$PROJECT_DIR"
           chmod +x ./gradlew
           for attempt in 1 2 3 4; do
-            echo "Gradle build attempt $attempt/4"
-            if ./gradlew --no-daemon --max-workers=2 --stacktrace assembleDebug; then
-              exit 0
+            echo "Release build attempt $attempt/4"
+            if ./gradlew --no-daemon --max-workers=2 --stacktrace assembleRelease; then
+              break
             fi
-            if [ "$attempt" -lt 4 ]; then
-              WAIT=$((attempt * 30))
-              echo "Build failed; waiting ${WAIT}s before retrying dependency resolution."
-              sleep "$WAIT"
+            if [ "$attempt" -eq 4 ]; then
+              echo "::error::Release build failed after 4 attempts."
+              exit 1
             fi
+            WAIT=$((attempt * 30))
+            echo "Build failed; retrying in ${WAIT}s."
+            sleep "$WAIT"
           done
-          echo "::error::Gradle build failed after 4 attempts."
-          exit 1
+          APK="$(find . -type f -path '*/build/outputs/apk/*/release/*.apk' -print -quit)"
+          if [ -z "$APK" ]; then
+            echo "::error::No release APK was generated."
+            exit 1
+          fi
+          echo "Release APK: $APK"
+          mkdir -p "$GITHUB_WORKSPACE/release-output"
+          cp "$APK" "$GITHUB_WORKSPACE/release-output/Keyboard-release.apk"
 
-      - name: Upload debug APK
+      - name: Sign release APK when signing secrets are configured
+        if: success()
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          APK="$GITHUB_WORKSPACE/release-output/Keyboard-release.apk"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release-keystore.jks"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+              --ks "$RUNNER_TEMP/release-keystore.jks" \
+              --ks-pass "pass:$KEYSTORE_PASSWORD" \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass "pass:$KEY_PASSWORD" "$APK"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$APK"
+          else
+            echo "::warning::Release signing secrets not fully configured; APK may be unsigned."
+          fi
+
+      - name: Upload release APK
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: keyboard-debug-apk
-          path: source/**/build/outputs/apk/**/*.apk
+          name: keyboard-release-apk
+          path: release-output/Keyboard-release.apk
           if-no-files-found: error
           retention-days: 14
