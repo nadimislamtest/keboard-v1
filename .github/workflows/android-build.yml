@@ -72,6 +72,14 @@ jobs:
           done < voice-audit/settings-files.txt
           cp source/HeliBoard/app/src/main/AndroidManifest.xml voice-audit/AndroidManifest.xml
           grep -RniE 'voice typing|voice input|voice engine|voice language|voice pack|offline voice|Google voice' source/HeliBoard/app/src/main/res/values* 2>/dev/null > voice-audit/voice-strings.txt || true
+          # Capture settings/about sources so the redesign and branding cleanup are auditable.
+          mkdir -p voice-audit/settings-about
+          find source/HeliBoard/app/src/main/java -type f \\( -iname '*Settings*Screen*.kt' -o -iname '*About*.kt' -o -iname 'SearchSettingsScreen.kt' -o -iname 'SettingsActivity*' \\) -print > voice-audit/settings-about/file-list.txt
+          while IFS= read -r f; do
+            [ -f "$f" ] || continue
+            cp --parents "$f" voice-audit/settings-about/
+          done < voice-audit/settings-about/file-list.txt
+          grep -RniE 'HeliBoard|HeliBorg|github.com|GPL-3.0|Apache-2.0|license|licence|source code' source/HeliBoard/app/src/main/java/helium314/keyboard/settings source/HeliBoard/app/src/main/res/values* 2>/dev/null > voice-audit/settings-about/branding-references.txt || true
 
       - name: Upload voice source audit
         uses: actions/upload-artifact@v4
@@ -364,6 +372,28 @@ jobs:
           voice_text = voice_text.replace("private fun restartSoon(s: Session, delayMs: Long = 150)", "private fun restartSoon(s: Session, delayMs: Long = 350)", 1)
           voice_path.write_text(voice_text)
           print("Extended silence tolerance and recognizer restart behavior for long dictation.")
+          # Recover Android SpeechRecognizer ERROR_SERVER_DISCONNECTED (11) by
+          # recreating the recognizer and retrying the same engine before fallback.
+          voice_text = voice_path.read_text()
+          if "var serverDisconnectRetries = 0" not in voice_text:
+              if "var busyRetries = 0" not in voice_text:
+                  raise SystemExit("Voice session retry insertion point missing")
+              voice_text = voice_text.replace("var busyRetries = 0", "var busyRetries = 0\\n        var serverDisconnectRetries = 0", 1)
+          if "SpeechRecognizer.ERROR_SERVER_DISCONNECTED ->" not in voice_text:
+              target = '                SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->'
+              branch = '''                SpeechRecognizer.ERROR_SERVER_DISCONNECTED -> {
+                      if (s.serverDisconnectRetries < 3) {
+                          s.serverDisconnectRetries++
+                          restartSoon(s, 900L * s.serverDisconnectRetries)
+                      } else nextAttempt(s, "server disconnected (11)")
+                  }
+          '''
+              if target not in voice_text:
+                  raise SystemExit("Voice error handler insertion point missing")
+              voice_text = voice_text.replace(target, branch + target, 1)
+          voice_text = voice_text.replace("s.silentRounds = 0\\n                commit(s.ime, text)", "s.silentRounds = 0\\n                s.serverDisconnectRetries = 0\\n                commit(s.ime, text)", 1)
+          voice_path.write_text(voice_text)
+          print("Added bounded recognizer recreation/retry for ERROR_SERVER_DISCONNECTED (11), then engine fallback.")
 
           # Rebrand user-visible identity and all Java/Kotlin package references to Shimul.
           import shutil
