@@ -44,7 +44,8 @@ class MainActivity : ComponentActivity() {
     var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
     var haptic by remember { mutableStateOf(prefs.getBoolean("haptic", true)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound", false)) }
-    var phonetic by remember { mutableStateOf(prefs.getBoolean("phonetic", true)) }\n    var caseSensitive by remember { mutableStateOf(prefs.getBoolean("phonetic_case_sensitive", true)) }
+    var phonetic by remember { mutableStateOf(prefs.getBoolean("phonetic", true)) }
+    var caseSensitive by remember { mutableStateOf(prefs.getBoolean("phonetic_case_sensitive", true)) }
     var autocorrect by remember { mutableStateOf(prefs.getBoolean("autocorrect", true)) }
     var prediction by remember { mutableStateOf(prefs.getBoolean("prediction", true)) }
     var autoCaps by remember { mutableStateOf(prefs.getBoolean("auto_caps", true)) }
@@ -82,7 +83,8 @@ class MainActivity : ComponentActivity() {
                 SettingCard("বাংলা phonetic", "Type Bangla using English letters", bangla, fg) {
                     bangla = it; prefs.edit().putBoolean("bangla", it).putBoolean("default_bangla", it).apply()
                 }
-                SettingCard("Phonetic conversion", "Convert Latin typing to বাংলা when pressing space", phonetic, fg) { phonetic = it; prefs.edit().putBoolean("phonetic", it).apply() }\n                SettingCard("Case-sensitive phonetic", "Uppercase I, U, OI, OU, T, Th, D, Dh, S and Sh use separate letters", caseSensitive, fg) { caseSensitive = it; prefs.edit().putBoolean("phonetic_case_sensitive", it).apply() }
+                SettingCard("Phonetic conversion", "Convert Latin typing to বাংলা when pressing space", phonetic, fg) { phonetic = it; prefs.edit().putBoolean("phonetic", it).apply() }
+                SettingCard("Case-sensitive phonetic", "Uppercase I, U, OI, OU, T, Th, D, Dh, S and Sh use separate letters", caseSensitive, fg) { caseSensitive = it; prefs.edit().putBoolean("phonetic_case_sensitive", it).apply() }
                 Section("SMART TYPING")
                 SettingCard("Predictive suggestions", "Expanded offline word list and context suggestions", prediction, fg) { prediction = it; prefs.edit().putBoolean("prediction", it).apply() }
                 SettingCard("Auto-correction", "Correct common typos while protecting saved words", autocorrect, fg) { autocorrect = it; prefs.edit().putBoolean("autocorrect", it).apply() }
