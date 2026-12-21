@@ -33,6 +33,9 @@ class ShimulImeService : InputMethodService() {
     private var symbols = false
     private var composing = ""
     private var clipboardOpen = false
+    private var toolsOpen = false
+    private var resizeOpen = false
+    private var floatingPreview = false
     private var recognizer: SpeechRecognizer? = null
     private var voiceAttempt = 0
     private var voiceRetry = 0
@@ -69,62 +72,133 @@ class ShimulImeService : InputMethodService() {
     private fun prefs() = getSharedPreferences(P, 0)
     private fun buildKeyboard(): View {
         keyHeight = prefs().getInt("key_height", 48).coerceIn(40, 64)
-        val rowHeight = keyHeight + 6
+        val rowHeight = keyHeight + 5
         val dark = prefs().getBoolean("dark", true)
-        bg = if (dark) 0xFF090D17.toInt() else 0xFFF0F1F6.toInt()
-        key = if (dark) 0xFF202A3D.toInt() else 0xFFDDE1EB.toInt()
+        bg = if (dark) 0xFF000000.toInt() else 0xFFF0F1F6.toInt()
+        key = if (dark) 0xFF303134.toInt() else 0xFFDDE1EB.toInt()
         accent = when (prefs().getString("accent", "violet")) {
             "blue" -> 0xFF3478F6.toInt()
             "teal" -> 0xFF00A896.toInt()
             "pink" -> 0xFFE05A91.toInt()
             else -> 0xFF8068F7.toInt()
         }
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(3), dp(3), dp(3), dp(4)); setBackgroundColor(bg); layoutParams = ViewGroup.LayoutParams(-1, dp(60 + rowHeight * 4)); isFocusable = false }
-        val toolbar = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        listOf("☻", "🌐", "🎙", "▤", "⚙").forEachIndexed { i, icon ->
-            toolbar.addView(keyButton(icon, if (i == 1 && bangla) accent else key, {
-                when (i) {
-                    0 -> showEmoji()
-                    1 -> { bangla = !bangla; composing = ""; refresh() }
-                    2 -> startVoice()
-                    3 -> { clipboardOpen = !clipboardOpen; refresh() }
-                    4 -> launchSettings()
-                }
-            }, 32), LinearLayout.LayoutParams(0, dp(32), 1f).apply { setMargins(dp(2), 0, dp(2), dp(3)) })
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(3), dp(4), dp(3), dp(3))
+            setBackgroundColor(bg)
+            layoutParams = ViewGroup.LayoutParams(-1, dp(54 + rowHeight * 5))
+            isFocusable = false
         }
-        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(35)))
-        if (clipboardOpen) { root.addView(buildClipboardPanel(), LinearLayout.LayoutParams(-1, 0, 1f)); return root }
+
+        // Gboard-style suggestion / tools strip
+        val strip = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        strip.addView(keyButton("▦", key, { toolsOpen = !toolsOpen; clipboardOpen = false; resizeOpen = false; refresh() }, 36),
+            LinearLayout.LayoutParams(dp(42), dp(38)).apply { setMargins(dp(2), 0, dp(3), dp(3)) })
         suggestionRow = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        root.addView(suggestionRow, LinearLayout.LayoutParams(-1, dp(25)))
+        strip.addView(suggestionRow, LinearLayout.LayoutParams(0, dp(38), 1f))
+        strip.addView(keyButton("🎙", key, { startVoice() }, 36),
+            LinearLayout.LayoutParams(dp(42), dp(38)).apply { setMargins(dp(3), 0, dp(2), dp(3)) })
+        root.addView(strip, LinearLayout.LayoutParams(-1, dp(41)))
         updateSuggestions()
+
+        if (clipboardOpen) {
+            root.addView(buildClipboardPanel(), LinearLayout.LayoutParams(-1, 0, 1f))
+            return root
+        }
+        if (toolsOpen) {
+            root.addView(buildToolsPanel(), LinearLayout.LayoutParams(-1, 0, 1f))
+            return root
+        }
+        if (resizeOpen) {
+            root.addView(buildResizePanel(), LinearLayout.LayoutParams(-1, 0, 1f))
+            return root
+        }
+
+        // Number row, matching the Gboard layout
+        val numbers = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        "1234567890".forEach { ch ->
+            numbers.addView(keyButton(ch.toString(), key, { typeKey(ch.toString()) }, rowHeight),
+                LinearLayout.LayoutParams(0, dp(rowHeight - 2), 1f).apply { setMargins(dp(1), dp(1), dp(1), dp(2)) })
+        }
+        root.addView(numbers, LinearLayout.LayoutParams(-1, dp(rowHeight)))
+
         val rows = if (symbols) listOf("1234567890", "@#$%&-+()", "*/:;!?'") else listOf("qwertyuiop", "asdfghjkl", "zxcvbnm")
         rows.forEachIndexed { index, line ->
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-            if (index == 1 && !symbols) row.setPadding(dp(12), 0, dp(12), 0)
-            if (index == 2 && !symbols) row.addView(keyButton("⇧", key, { shift = !shift; refresh() }, 39), LinearLayout.LayoutParams(0, dp(rowHeight), 1.25f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
+            if (index == 1 && !symbols) row.setPadding(dp(17), 0, dp(17), 0)
+            if (index == 2 && !symbols) row.addView(keyButton("⇧", key, { shift = !shift; refresh() }, rowHeight),
+                LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             line.forEach { ch ->
                 val shown = if (shift) ch.uppercaseChar() else ch
-                row.addView(keyButton(shown.toString(), key, { typeKey(shown.toString()) }, keyHeight),
+                row.addView(keyButton(shown.toString(), key, { typeKey(shown.toString()) }, rowHeight),
                     LinearLayout.LayoutParams(0, dp(rowHeight), 1f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             }
-            if (index == 2 && !symbols) row.addView(keyButton("⌫", key, { backspace() }, 39), LinearLayout.LayoutParams(0, dp(39), 1.25f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
+            if (index == 2 && !symbols) row.addView(keyButton("⌫", key, { backspace() }, rowHeight),
+                LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f).apply { setMargins(dp(1), dp(2), dp(1), dp(2)) })
             root.addView(row, LinearLayout.LayoutParams(-1, dp(rowHeight)))
         }
+
         val bottom = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
-        bottom.addView(keyButton(if (symbols) "ABC" else "?123", accent, { symbols = !symbols; refresh() }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1.35f))
-        bottom.addView(keyButton(",", key, { typeKey(",") }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), .8f))
-        bottom.addView(keyButton(if (bangla) "বাংলা" else "EN", key, { bangla = !bangla; composing = ""; refresh() }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1f))
-        bottom.addView(keyButton("space", key, { typeKey(" ") }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 3.6f))
-        bottom.addView(keyButton(".", key, { typeKey(".") }, keyHeight), LinearLayout.LayoutParams(0, keyHeight, .8f))
+        bottom.addView(keyButton(if (symbols) "ABC" else "?123", accent, { symbols = !symbols; refresh() }, rowHeight),
+            LinearLayout.LayoutParams(0, dp(rowHeight), 1.25f).apply { setMargins(dp(1), 0, dp(1), 0) })
+        bottom.addView(keyButton(",", key, { typeKey(",") }, rowHeight),
+            LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
+        bottom.addView(keyButton("☻", key, { showEmoji() }, rowHeight),
+            LinearLayout.LayoutParams(0, dp(rowHeight), .75f))
+        bottom.addView(keyButton(if (bangla) "বাংলা" else "English", key, { bangla = !bangla; composing = ""; refresh() }, rowHeight),
+            LinearLayout.LayoutParams(0, dp(rowHeight), 3.15f).apply { setMargins(dp(2), 0, dp(2), 0) })
+        bottom.addView(keyButton(".", key, { typeKey(".") }, rowHeight),
+            LinearLayout.LayoutParams(0, dp(rowHeight), .65f))
         bottom.addView(keyButton("↵", accent, {
             val action = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
             if (action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED) currentInputConnection?.performEditorAction(action)
             else currentInputConnection?.commitText("\n", 1)
-        }, keyHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1.1f))
+        }, rowHeight), LinearLayout.LayoutParams(0, dp(rowHeight), 1.05f).apply { setMargins(dp(1), 0, dp(1), 0) })
         root.addView(bottom, LinearLayout.LayoutParams(-1, dp(rowHeight)))
         return root
     }
 
+    private fun buildToolsPanel(): View {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(5), dp(5), dp(5), dp(3)) }
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        top.addView(keyButton("✕", key, { toolsOpen = false; refresh() }, 34), LinearLayout.LayoutParams(0, dp(36), 1f))
+        top.addView(keyButton("GIF", key, { showEmoji() }, 34), LinearLayout.LayoutParams(0, dp(36), 1f))
+        top.addView(keyButton("🎨", key, { launchSettings() }, 34), LinearLayout.LayoutParams(0, dp(36), 1f))
+        top.addView(keyButton("▤", key, { toolsOpen = false; clipboardOpen = true; refresh() }, 34), LinearLayout.LayoutParams(0, dp(36), 1f))
+        top.addView(keyButton("🎙", key, { startVoice() }, 34), LinearLayout.LayoutParams(0, dp(36), 1f))
+        box.addView(top)
+        val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(-1, 0, 1f) }
+        fun toolRow(a: String, aa: () -> Unit, b: String, bb: () -> Unit) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+            row.addView(keyButton(a, key, aa, 48), LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
+            row.addView(keyButton(b, key, bb, 48), LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) })
+            grid.addView(row)
+        }
+        toolRow("☻  Emoji", { showEmoji() }, "▤  Clipboard", { toolsOpen = false; clipboardOpen = true; refresh() })
+        toolRow("↕  Resize", { toolsOpen = false; resizeOpen = true; refresh() }, "⚙  Settings", { launchSettings() })
+        toolRow(if (prefs().getBoolean("dark", true)) "☼  Light theme" else "☾  Dark theme",
+            { prefs().edit().putBoolean("dark", !prefs().getBoolean("dark", true)).apply(); refresh() },
+            "🌐  Language", { bangla = !bangla; refresh() })
+        box.addView(grid)
+        return box
+    }
+
+    private fun buildResizePanel(): View {
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(12), dp(8), dp(12), dp(8)) }
+        box.addView(keyButton("✕  Close resize", key, { resizeOpen = false; refresh() }, 36),
+            LinearLayout.LayoutParams(-1, dp(38)).apply { setMargins(0, 0, 0, dp(8)) })
+        box.addView(keyButton("Keyboard height: " + keyHeight + " dp", muted, {}, 38),
+            LinearLayout.LayoutParams(-1, dp(40)))
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER; orientation = LinearLayout.HORIZONTAL }
+        row.addView(keyButton("−", key, { keyHeight = (keyHeight - 2).coerceAtLeast(40); prefs().edit().putInt("key_height", keyHeight).apply(); refresh() }, 48),
+            LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+        row.addView(keyButton("+", accent, { keyHeight = (keyHeight + 2).coerceAtMost(64); prefs().edit().putInt("key_height", keyHeight).apply(); refresh() }, 48),
+            LinearLayout.LayoutParams(0, dp(52), 1f).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
+        box.addView(row, LinearLayout.LayoutParams(-1, dp(60)))
+        box.addView(keyButton("Done", accent, { resizeOpen = false; refresh() }, 42),
+            LinearLayout.LayoutParams(-1, dp(46)).apply { setMargins(0, dp(6), 0, 0) })
+        return box
+    }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun keyButton(label: String, color: Int, action: () -> Unit, h: Int): TextView = TextView(this).apply {
