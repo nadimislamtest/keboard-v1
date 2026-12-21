@@ -32,7 +32,7 @@ jobs:
           fi
           test -f app/src/main/java/com/shimul/key/ShimulImeService.kt
       - name: Build and test APKs
-        run: gradle --no-daemon --max-workers=2 --stacktrace assembleDebug assembleRelease
+        run: gradle --no-daemon --max-workers=2 --stacktrace assembleRelease
       - name: Sign release APK
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -56,9 +56,4 @@ jobs:
         with:
           name: shimul-keyboard-release-apk
           path: release-output/Shimul-Keyboard-release.apk
-          retention-days: 14
-      - uses: actions/upload-artifact@v4
-        with:
-          name: shimul-keyboard-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
           retention-days: 14
