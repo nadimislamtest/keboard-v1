@@ -242,13 +242,13 @@ jobs:
                                       }
                                   })
                           } catch (e: Exception) {
-                              toast(context, "$tag offline pack request failed: \${e.message}")
+                              toast(context, "$tag offline pack request failed: " + e.message)
                               next(index + 1)
                           }
                       }
                       next(0)
                   } catch (e: Exception) {
-                      toast(context, "Could not start offline voice pack download: \${e.message}")
+                      toast(context, "Could not start offline voice pack download: " + e.message)
                   }
               }
 
@@ -273,26 +273,19 @@ jobs:
               raise SystemExit("VoiceTyping startListening anchor missing")
           v = v.replace(old_start, new_start, 1)
 
+          v = v.replace('return if (keyboardLocale.language == "bn") MODE_BANGLA else MODE_ENGLISH',
+                        'return MODE_BANGLISH', 1)
           p.write_text(v)
-          print("Applied voice typing popup removal, strict offline mode, ranked transcript selection and supported sequential voice-pack downloads.")
+          print("Applied voice typing popup removal, strict offline mode, bilingual auto mode, ranked transcript selection and supported sequential voice-pack downloads.")
 
           p = Path("source/HeliBoard/app/src/main/java/helium314/keyboard/latin/VoiceText.kt")
           t = p.read_text()
-          t = t.replace(
-              'Regex("\\\\s*(ফুল ?স্টপ|দাঁড়ি|দাড়ি)\\\\s*") to "। ",',
-              'Regex("\\\\s*(ফুল ?স্টপ|দাঁড়ি|দাড়ি|দাড়ি)\\\\s*") to "। ",')
-          t = t.replace(
-              'Regex("\\\\s*প্রশ্ন ?বোধক চিহ্ন\\\\s*") to "? ",',
-              'Regex("\\\\s*(প্রশ্ন ?বোধক চিহ্ন|প্রশ্ন চিহ্ন)\\\\s*") to "? ",')
-          t = t.replace(
-              'Regex("\\\\s*বিস্ময় ?সূচক চিহ্ন\\\\s*") to "! ",',
-              'Regex("\\\\s*(বিস্ময় ?সূচক চিহ্ন|বিস্ময়বোধক)\\\\s*") to "! ",')
-          t = t.replace(
-              'Regex("\\\\s*নতুন লাইন\\\\s*") to "\\\\n",',
-              'Regex("\\\\s*(নতুন লাইন|লাইন ব্রেক)\\\\s*") to "\\\\n",\\n        Regex("\\\\s*নতুন অনুচ্ছেদ\\\\s*") to "\\\\n\\\\n",')
-          t = t.replace(
-              'val question = if (bangla) words.last() in bnQuestionWords',
-              'val question = if (bangla) words.first() in bnQuestionWords || words.last() in bnQuestionWords || (words.size > 1 && words.last() in setOf("নাকি", "না"))')
+          t = t.replace("নতুন লাইন", "নতুন লাইন|লাইন ব্রেক")
+          t = t.replace("প্রশ্ন ?বোধক চিহ্ন", "প্রশ্ন ?বোধক চিহ্ন|প্রশ্ন চিহ্ন")
+          t = t.replace("বিস্ময় ?সূচক চিহ্ন", "বিস্ময় ?সূচক চিহ্ন|বিস্ময়বোধক")
+          t = t.replace("দাঁড়ি|দাড়ি", "দাঁড়ি|দাড়ি|দাড়ি")
+          t = t.replace('val question = if (bangla) words.last() in bnQuestionWords',
+                        'val question = if (bangla) words.first() in bnQuestionWords || words.last() in bnQuestionWords || (words.size > 1 && words.last() in setOf("নাকি", "না"))')
           p.write_text(t)
           print("Improved Bangla spoken punctuation and question detection.")
 
