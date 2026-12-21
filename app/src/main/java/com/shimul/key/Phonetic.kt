@@ -10,17 +10,17 @@ import java.util.Locale
  */
 object Phonetic {
     private val special = mapOf(
-        "*t" to "ৎ", "th" to "ৎ",
-        "*l" to "ঃ", "ff" to "ঃ", "hh" to "ঃ",
-        "xx" to "ঁ", "*a" to "ঁ",
+        "*t" to "ৎ", "TH" to "ৎ", "ng" to "ং",
+        "*l" to "ঃ", "ff" to "ঃ", "HH" to "ঃ",
+        "xx" to "ঁ", "A" to "ঁ", "*a" to "ঁ",
         "*g" to "্"
     )
 
     private val consonants = mapOf(
         "kh" to "খ", "gh" to "ঘ", "ch" to "ছ", "jh" to "ঝ",
         "th" to "থ", "dh" to "ধ", "ph" to "ফ", "bh" to "ভ",
-        "sh" to "শ", "ng" to "ঙ", "Ng" to "ঙ", "NG" to "ঞ",
-        "ch" to "চ", "c" to "চ", "j" to "জ",
+        "sh" to "শ", "Ng" to "ঙ", "NG" to "ঞ", "Sh" to "ষ", "SH" to "ষ",
+        "c" to "চ", "j" to "জ",
         "T" to "ট", "Th" to "ঠ", "D" to "ড", "Dh" to "ঢ", "N" to "ণ",
         "R" to "ড়", "Rh" to "ঢ়", "S" to "শ", "Sh" to "ষ",
         "k" to "ক", "g" to "গ", "t" to "ত", "d" to "দ", "n" to "ন",
@@ -92,6 +92,9 @@ object Phonetic {
                 lastWasConsonant = false
             } else if (token in special) {
                 out.append(value); lastWasConsonant = false
+            } else if ((token == "w" || token == "z") && lastWasConsonant) {
+                out.append(if (token == "w") "্ব" else "্য")
+                lastWasConsonant = false
             } else {
                 if (lastWasConsonant) out.append('্')
                 out.append(value); lastWasConsonant = true
