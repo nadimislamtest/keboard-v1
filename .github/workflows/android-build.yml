@@ -45,6 +45,10 @@ jobs:
           echo "=== DictionaryScreen context ==="
           DICTIONARY="$(find source -name DictionaryScreen.kt -print -quit)"
           if [ -n "$DICTIONARY" ]; then nl -ba "$DICTIONARY" | sed -n '155,195p'; fi
+          echo "=== Voice-related declarations/usages ==="
+          grep -RniE 'voiceView|class .*Voice|Voice.*View|setColors\(' source/HeliBoard/app/src/main/java/helium314/keyboard/latin/suggestions source/HeliBoard/app/src/main/java/helium314/keyboard/latin/voice 2>/dev/null | head -120 || true
+          echo "=== Voice layout resources ==="
+          grep -RniE 'voiceView|voice_view|voice' source/HeliBoard/app/src/main/res/layout source/HeliBoard/app/src/main/res/values 2>/dev/null | head -80 || true
 
       - name: Build release APK
         run: |
