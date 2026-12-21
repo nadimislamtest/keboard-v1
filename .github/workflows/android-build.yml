@@ -39,6 +39,12 @@ jobs:
           unzip -q hybrid-keyboard-project.zip -d source
           echo "Extracted project files:"
           find source -maxdepth 3 -type f | head -80
+          echo "=== SuggestionStripView context ==="
+          SUGGESTION="$(find source -name SuggestionStripView.kt -print -quit)"
+          if [ -n "$SUGGESTION" ]; then nl -ba "$SUGGESTION" | sed -n '65,115p'; fi
+          echo "=== DictionaryScreen context ==="
+          DICTIONARY="$(find source -name DictionaryScreen.kt -print -quit)"
+          if [ -n "$DICTIONARY" ]; then nl -ba "$DICTIONARY" | sed -n '155,195p'; fi
 
       - name: Build release APK
         run: |
