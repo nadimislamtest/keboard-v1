@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
     var dark by remember { mutableStateOf(prefs.getBoolean("dark", true)) }
     var haptic by remember { mutableStateOf(prefs.getBoolean("haptic", true)) }
     var sound by remember { mutableStateOf(prefs.getBoolean("sound", false)) }
-    var phonetic by remember { mutableStateOf(prefs.getBoolean("phonetic", true)) }
+    var phonetic by remember { mutableStateOf(prefs.getBoolean("phonetic", true)) }\n    var caseSensitive by remember { mutableStateOf(prefs.getBoolean("phonetic_case_sensitive", true)) }
     var autocorrect by remember { mutableStateOf(prefs.getBoolean("autocorrect", true)) }
     var prediction by remember { mutableStateOf(prefs.getBoolean("prediction", true)) }
     var autoCaps by remember { mutableStateOf(prefs.getBoolean("auto_caps", true)) }
@@ -56,7 +56,7 @@ class MainActivity : ComponentActivity() {
     val fg = if (dark) Color.White else Color(0xFF151827)
     MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = Violet, background = bg, surface = Panel) else lightColorScheme(primary = Violet)) {
         Surface(Modifier.fillMaxSize(), color = bg) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     Surface(shape = RoundedCornerShape(18.dp), color = Violet, modifier = Modifier.size(54.dp)) {
                         Icon(Icons.Default.Keyboard, null, tint = Color.White, modifier = Modifier.padding(13.dp))
@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                 SettingCard("বাংলা phonetic", "Type Bangla using English letters", bangla, fg) {
                     bangla = it; prefs.edit().putBoolean("bangla", it).putBoolean("default_bangla", it).apply()
                 }
-                SettingCard("Phonetic conversion", "Convert Latin typing to বাংলা when pressing space", phonetic, fg) { phonetic = it; prefs.edit().putBoolean("phonetic", it).apply() }
+                SettingCard("Phonetic conversion", "Convert Latin typing to বাংলা when pressing space", phonetic, fg) { phonetic = it; prefs.edit().putBoolean("phonetic", it).apply() }\n                SettingCard("Case-sensitive phonetic", "Uppercase I, U, OI, OU, T, Th, D, Dh, S and Sh use separate letters", caseSensitive, fg) { caseSensitive = it; prefs.edit().putBoolean("phonetic_case_sensitive", it).apply() }
                 Section("SMART TYPING")
                 SettingCard("Predictive suggestions", "Expanded offline word list and context suggestions", prediction, fg) { prediction = it; prefs.edit().putBoolean("prediction", it).apply() }
                 SettingCard("Auto-correction", "Correct common typos while protecting saved words", autocorrect, fg) { autocorrect = it; prefs.edit().putBoolean("autocorrect", it).apply() }
