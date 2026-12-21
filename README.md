@@ -1,20 +1,17 @@
 # Shimul Keyboard
 
-A clean-room Android keyboard written in Kotlin with Android InputMethodService and a native Compose settings app. It is independently implemented and does not embed HeliBoard or HeliBorg code.
+A customized GPL-3.0 Android keyboard based on the Kiebord (Borno Community Edition) project. The app keeps its own Shimul Keyboard package identity and icon while retaining the upstream keyboard engine and features.
 
-## Included features
-- English QWERTY and Bangla phonetic typing.
-- Predictive word suggestions while entering English words.
-- Basic autocorrection, common typo fixes, and a personal dictionary.
-- Local clipboard history for up to 20 recent copied text entries.
-- Google Android speech recognition first, with system-provider fallback.
-- Bengali and English speech recognition requests (availability depends on installed provider and downloaded models).
-- Emoji shortcut, symbols, shift, backspace, space, and editor action key.
-- AMOLED dark settings, haptic feedback, language and smart-typing controls.
-- Android 8.0+ (API 26) minimum.
-
-## Important limitations
-This is a new independent implementation, not a clone of Gboard. Its initial English dictionary and autocorrect are compact and rule-based; suggestions are not yet a large on-device language model. Bangla phonetic conversion is a compact transliteration map, not the complete Borno/Avro engine. Clipboard history stores copied text locally in app preferences. Speech recognition requires an installed Android speech provider; Google service availability and Bangla model support vary by device.
+## Included
+- Bangla phonetic and fixed-layout input plus English QWERTY
+- Rust-native transliteration, dictionary and gesture processing
+- Swipe typing, suggestions and next-word prediction
+- Clipboard history, pinning and text-editing tools
+- Emoji search, system voice typing, one-handed mode and keyboard resizing
+- Themes, haptics, custom layouts and language-pack support
 
 ## Build
-Run `gradle assembleDebug assembleRelease` or use the included GitHub Actions workflow.
+Pushes to `shimul-kiebord-rebuild` import the pinned upstream source and run the Android release build. The release is optimized for ARM64 devices to avoid bundling unused x86 and 32-bit native libraries.
+
+## License and attribution
+This is a modified derivative of [Kiebord (Borno Community Edition)](https://github.com/JayedAhsan/Kiebord), licensed under GNU GPL-3.0. The upstream LICENSE and original attribution are retained. See `UPSTREAM_ATTRIBUTION.md` and `UPSTREAM_README.md`. This project is independently branded as Shimul Keyboard and is not affiliated with Codepotro.
