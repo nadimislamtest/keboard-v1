@@ -23,6 +23,7 @@ import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.LinearLayout
 import java.util.Locale
+import org.json.JSONArray
 
 class ShimulImeService : InputMethodService() {
     private var bangla=false
@@ -121,15 +122,17 @@ class ShimulImeService : InputMethodService() {
     private fun buildClipboardPanel():View{
         val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(4,5,4,5)}
         val title=keyButton("Clipboard history  •  tap an item to paste  •  ✕ close",accent,{clipboardOpen=false;refresh()},38);box.addView(title)
-        val items=prefs().getStringSet("clips",emptySet())?.toList()?.sortedDescending().orEmpty().take(12)
+        val stored=try{JSONArray(prefs().getString("clip_history","[]"))}catch(_:Exception){JSONArray()};val items=(0 until stored.length()).map{stored.optString(it)}.take(12)
         if(items.isEmpty())box.addView(keyButton("No copied text yet",key,{},40))
         items.forEach{item->box.addView(keyButton(item.take(70),key,{currentInputConnection?.commitText(item,1);clipboardOpen=false;refresh()},42),LinearLayout.LayoutParams(-1,42).apply{setMargins(1,2,1,2)})}
         return box
     }
     private fun captureClipboard(){
         try{val clip=clipboard.primaryClip?:return;if(clip.itemCount==0)return;val value=clip.getItemAt(0).coerceToText(this)?.toString()?.trim().orEmpty();if(value.isBlank()||value.length>4000)return
-            val set=prefs().getStringSet("clips",emptySet())?.toMutableSet()?:mutableSetOf();set.remove(value);set.add(value)
-            while(set.size>20)set.remove(set.first());prefs().edit().putStringSet("clips",set).apply()
+            val old=try{JSONArray(prefs().getString("clip_history","[]"))}catch(_:Exception){JSONArray()}
+            val next=JSONArray();next.put(value)
+            for(i in 0 until old.length()){val item=old.optString(i);if(item!=value&&item.isNotBlank()&&next.length()<20)next.put(item)}
+            prefs().edit().putString("clip_history",next.toString()).apply()
         }catch(_:Exception){}
     }
     private fun showEmoji(){currentInputConnection?.commitText("😀 😍 🥰 😂 😊 ❤️ 👍 🙏 😎 🔥",1)}
