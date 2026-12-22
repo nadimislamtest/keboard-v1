@@ -1,8 +1,5 @@
 package com.codepotro.borno.kiebord.ui.settings
 
-import android.content.Intent
-import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -172,7 +169,7 @@ fun SettingsMainScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Kiebord is Active",
+                            text = "Keyboard-by Shimul is active",
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = colors.activeCardText
@@ -289,26 +286,9 @@ fun SettingsMainScreen(
 
         SettingsGroup {
             SettingsNavigationItem(
-                title = "Get Borno",
-                iconResId = R.drawable.ic_borno_icon,
-                position = GroupPosition.TOP,
-                onClick = {
-                    try {
-                        val intent = Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://play.google.com/store/apps/details?id=com.codepotro.borno")
-                        )
-                        context.startActivity(intent)
-                    } catch (_: Exception) {
-                        Toast.makeText(context, "Could not open Play Store", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            )
-
-            SettingsNavigationItem(
-                title = "About Kiebord",
+                title = "About Keyboard-by Shimul",
                 iconResId = R.drawable.ic_launcher_foreground,
-                position = GroupPosition.BOTTOM,
+                position = GroupPosition.SINGLE,
                 onClick = { onNavigate(SettingsScreen.About) }
             )
         }
