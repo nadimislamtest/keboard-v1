@@ -53,7 +53,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.codepotro.borno.kiebord.R
-import com.codepotro.borno.kiebord.ui.onboarding.MorphGreetingText
 
 @Immutable
 data class SettingsColors(
@@ -164,7 +163,7 @@ fun SettingsUnifiedTopBar(
 ) {
     val colors = LocalSettingsColors.current
     val title = when (screen) {
-        is SettingsScreen.Main -> "Kiebord"
+        is SettingsScreen.Main -> "Keyboard by Shimul"
         is SettingsScreen.AppearanceThemes -> "Appearance & Themes"
         is SettingsScreen.ThemeDesigner -> "Theme Studio"
         is SettingsScreen.KeyboardLayouts -> "Keyboard Layouts"
@@ -177,7 +176,7 @@ fun SettingsUnifiedTopBar(
         is SettingsScreen.ClipboardManager -> "Manage Clips"
         is SettingsScreen.VoiceTyping -> "Voice Typing"
         is SettingsScreen.BackupRestore -> "Backup & Restore"
-        is SettingsScreen.About -> "About Kiebord"
+        is SettingsScreen.About -> "About Keyboard-by Shimul"
         is SettingsScreen.Onboarding -> "Setup Wizard"
     }
 
@@ -245,13 +244,11 @@ fun SettingsUnifiedTopBar(
         ) { (t, s) ->
             Column {
                 if (isMain) {
-                    MorphGreetingText(
-                        words = listOf("Kiebord", "Borno Keyboard CE"),
-                        textColor = colors.textPrimary,
+                    Text(
+                        text = "Keyboard by Shimul",
+                        color = colors.textPrimary,
                         fontSize = 28.sp,
-                        height = 36.dp,
-                        centerAligned = false,
-                        holdDurationMs = 2600L
+                        fontWeight = FontWeight.Bold
                     )
                 } else {
                     Text(
