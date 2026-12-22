@@ -287,13 +287,6 @@ fun AboutScreen(
                         .padding(top = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = "Kiebord is the result of over 6 years of development on Borno Keyboard and heavily relies on its foundational source code and transliteration architecture, though Borno Keyboard itself is closed source. This codebase underwent an intensive AI-driven migration and heavy refactoring (transitioning from Java & C++ to modern Kotlin & Rust), with each change carefully reviewed and verified by me. Kiebord also proudly builds upon many remarkable open-source components. We gratefully acknowledge the following projects:",
-                        fontSize = 12.sp,
-                        color = colors.textSecondary,
-                        lineHeight = 16.sp,
-                        modifier = Modifier.padding(bottom = 4.dp)
-                    )
                     openSourceLibraries.forEach { lib ->
                         OpenSourceLicenseItem(lib = lib)
                     }
@@ -321,64 +314,14 @@ fun AboutScreen(
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Hero Brand Section
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_launcher_foreground),
-                contentDescription = "Kiebord Logo",
-                modifier = Modifier.size(84.dp)
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Text(
-                text = "Kiebord",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary
-            )
-
-            Text(
-                text = "Version 0.3.7",
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.textSecondary,
-                modifier = Modifier.padding(top = 4.dp)
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            Text(
-                text = "Kiebord (Borno Community Edition) is a FREE, Open Source IME for Android",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = colors.textSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 12.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        SettingsCategoryHeader(title = "About & Licensing")
+        SettingsCategoryHeader(title = "License Information")
 
         SettingsGroup {
             SettingsNavigationItem(
-                title = "Maintainer",
-                subtitle = "Jayed Ahsan Saad (Codepotro)",
-                icon = Icons.Outlined.Person,
-                position = GroupPosition.TOP,
-                onClick = { openUrl(context, "https://jayed.me") }
-            )
-
-            SettingsNavigationItem(
-                title = "License",
-                subtitle = "GNU General Public License v3.0",
+                title = "GNU General Public License v3.0",
+                subtitle = "Main application license",
                 icon = Icons.Outlined.Policy,
-                position = GroupPosition.MIDDLE,
+                position = GroupPosition.TOP,
                 onClick = { openUrl(context, GITHUB_REPO_URL) }
             )
 
@@ -388,44 +331,6 @@ fun AboutScreen(
                 icon = Icons.Outlined.Code,
                 position = GroupPosition.BOTTOM,
                 onClick = { showLicensesDialog = true }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Circular Action Buttons with text labels below
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.Top
-        ) {
-            // Git Repo button
-            AboutCircularButton(
-                icon = Icons.Outlined.Code,
-                label = "Git Repo",
-                containerColor = colors.iconBackground,
-                contentColor = colors.textPrimary,
-                onClick = { openUrl(context, GITHUB_REPO_URL) }
-            )
-
-            // Report Issue button
-            AboutCircularButton(
-                icon = Icons.Outlined.BugReport,
-                label = "Report Issue",
-                containerColor = colors.iconBackground,
-                contentColor = colors.textPrimary,
-                onClick = { openUrl(context, GITHUB_ISSUES_URL) }
-            )
-
-            // Support button with warm golden yellow branding
-            AboutCircularButton(
-                icon = Icons.Outlined.Coffee,
-                label = "Support",
-                containerColor = Color(0xFFFFAF02),
-                contentColor = Color(0xFF1F1200),
-                onClick = { openUrl(context, SUPPORT_URL) }
             )
         }
 
