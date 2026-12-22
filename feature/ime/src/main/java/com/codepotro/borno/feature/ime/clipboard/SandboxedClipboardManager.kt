@@ -52,6 +52,10 @@ class SandboxedClipboardManager internal constructor(
 
     val clips = mutableStateListOf<ClipboardEntry>()
 
+    /** Prevents clipboard capture while a password or other sensitive editor is focused. */
+    @Volatile
+    var clipboardCaptureAllowed: () -> Boolean = { true }
+
     var quickPasteClip by mutableStateOf<ClipboardEntry?>(null)
 
     private val otpPattern = Regex("^\\b\\d{4,8}\\b$")
@@ -178,6 +182,7 @@ class SandboxedClipboardManager internal constructor(
 
     fun syncFromSystemClipboard(callingContext: Context? = null, forceNotify: Boolean = false) {
         try {
+            if (!clipboardCaptureAllowed()) return
             reloadAfterUnlock()
             purgeExpiredOtps()
             purgeExpiredRecentClipsFromPrefs()
@@ -188,7 +193,7 @@ class SandboxedClipboardManager internal constructor(
 
             val foundText = extractPrimaryClipText(cm, callingContext) ?: return
             val trimmed = foundText.trim()
-            if (trimmed.isEmpty()) return
+            if (trimmed.isEmpty() || isPotentialOtp(trimmed)) return
 
             val clipTimestamp = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 try {
@@ -228,7 +233,7 @@ class SandboxedClipboardManager internal constructor(
         timestamp: Long = System.currentTimeMillis()
     ): ClipboardEntry? {
         val trimmed = text.trim()
-        if (trimmed.isEmpty()) return null
+        if (trimmed.isEmpty() || isPotentialOtp(trimmed)) return null
 
         val existingIndex = clips.indexOfFirst { it.text == trimmed }
         val entry = if (existingIndex >= 0) {
@@ -585,7 +590,7 @@ class SandboxedClipboardManager internal constructor(
                 }
                 val isPinned = map["isPinned"] as? Boolean ?: (map["isPinned"] == 1 || map["isPinned"] == "1")
                 val isOtp = map["isOtp"] as? Boolean ?: (map["isOtp"] == 1 || map["isOtp"] == "1")
-                if (text.isNotBlank()) {
+                if (text.isNotBlank() && !isOtp && !isPotentialOtp(text.trim())) {
                     loaded.add(
                         ClipboardEntry(
                             id = id,
