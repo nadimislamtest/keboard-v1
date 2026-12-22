@@ -465,6 +465,10 @@ class KiebordService : InputMethodService() {
         com.codepotro.borno.theme.PerKeyReferenceLayouts.registerProvider { layoutRepo.getAllLoadedLayouts() }
         languagePackRepo = LanguagePackRepository.getInstance(this)
         clipboardManager = SandboxedClipboardManager.getInstance(this)
+        clipboardManager.clipboardCaptureAllowed = {
+            val editor = currentEditorInfoState ?: currentInputEditorInfo
+            editor != null && !InputModeResolver.isPasswordField(editor)
+        }
         try {
             (getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
                 ?.addPrimaryClipChangedListener(clipboardListener)
