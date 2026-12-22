@@ -288,7 +288,7 @@ fun SettingsMainScreen(
             SettingsNavigationItem(
                 title = "About Keyboard-by Shimul",
                 iconResId = R.drawable.ic_launcher_foreground,
-                position = GroupPosition.SINGLE,
+                position = GroupPosition.ALONE,
                 onClick = { onNavigate(SettingsScreen.About) }
             )
         }
