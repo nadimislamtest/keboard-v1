@@ -54,7 +54,7 @@ class SandboxedClipboardManager internal constructor(
 
     /** Prevents clipboard capture while a password or other sensitive editor is focused. */
     @Volatile
-    var clipboardCaptureAllowed: () -> Boolean = { true }
+    var clipboardCaptureAllowed: () -> Boolean = { false }
 
     var quickPasteClip by mutableStateOf<ClipboardEntry?>(null)
 
